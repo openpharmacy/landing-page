@@ -101,6 +101,57 @@
     }
   }
 
+  --animate-pop-in: pop-in 0.38s cubic-bezier(0.34, 1.45, 0.64, 1);
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.15);
+    }
+    35% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  --animate-pop-content: pop-content 0.3s ease-out 0.1s both;
+  @keyframes pop-content {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  --animate-pop-out: pop-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+  @keyframes pop-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.15);
+    }
+  }
+  --animate-bell-ring: bell-ring 0.6s ease-in-out;
+  @keyframes bell-ring {
+    15% {
+      transform: rotate(14deg);
+    }
+    30% {
+      transform: rotate(-12deg);
+    }
+    45% {
+      transform: rotate(8deg);
+    }
+    60% {
+      transform: rotate(-5deg);
+    }
+    75% {
+      transform: rotate(2deg);
+    }
+  }
+
   --animate-sheet-in: sheet-in 0.2s ease-out;
   @keyframes sheet-in {
     from {

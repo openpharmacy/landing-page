@@ -11,8 +11,8 @@ export type AuthResponse = {
   refreshToken: string;
   email_verified: boolean;
   email: string;
-  name: string;
-  surname: string;
+  name: string | null;
+  surname: string | null;
   registration_date?: string;
   is_new_user?: boolean;
 };
@@ -31,8 +31,8 @@ export type RefreshResponse = {
 };
 
 export type UserDetails = {
-  first_name: string;
-  last_name: string;
+  first_name: string | null;
+  last_name: string | null;
   email: string;
 };
 

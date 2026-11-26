@@ -131,8 +131,8 @@ export async function writeSession(
   store.set(ACTIVE_COOKIE, String(Date.now()), options);
   await writeProfile({
     email: auth.email,
-    name: auth.name,
-    surname: auth.surname,
+    name: auth.name ?? "",
+    surname: auth.surname ?? "",
     emailVerified: auth.email_verified !== false,
   });
 }

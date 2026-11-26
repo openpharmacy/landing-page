@@ -23,9 +23,9 @@ export default async function EditProfilePage() {
   try {
     const details = await getUserDetails(session, session.deviceId);
     user = {
-      firstName: details.first_name,
-      lastName: details.last_name,
-      email: details.email,
+      firstName: details.first_name || user.firstName,
+      lastName: details.last_name || user.lastName,
+      email: details.email || user.email,
     };
   } catch (error) {
     expired = isSessionGone(error);

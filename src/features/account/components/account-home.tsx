@@ -100,7 +100,7 @@ export function AccountHome({
                 href={item.href}
                 prefetch={item.prefetch}
                 className={cn(
-                  "flex h-[93px] items-center gap-4 px-5 transition-colors last-of-type:h-[92px] hover:bg-bg-app",
+                  "flex min-h-[93px] items-center gap-4 px-5 py-4 transition-colors last-of-type:min-h-[92px] hover:bg-bg-app",
                   index < MENU.length - 1 && "border-b border-[#e5e7eb]",
                   item.desktopOnly && "hidden lg:flex",
                 )}
@@ -110,7 +110,7 @@ export function AccountHome({
                   <span className="h-7 text-subtitle-18-bold text-[#101828]">
                     {item.title}
                   </span>
-                  <span className="truncate text-body-14 text-text-muted">
+                  <span className="text-body-14 text-text-muted">
                     {item.desc}
                   </span>
                 </span>

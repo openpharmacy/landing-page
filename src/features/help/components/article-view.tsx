@@ -3,7 +3,6 @@ import Link from "next/link";
 import { EmailLink } from "@/components/layout/email-link";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { cn } from "@/lib/utils";
 
 import { readTime, updatedLabel } from "../data/help";
 import { ARTICLE_POPULAR_COUNT, type HelpArticle } from "../data/help-content";
@@ -54,12 +53,7 @@ export function ArticleView({ article }: { article: HelpArticle }) {
                 </p>
               )}
               {section.items && (
-                <ul
-                  className={cn(
-                    "flex flex-col gap-2 px-6 text-body-16",
-                    section.nowrap && "min-[390px]:whitespace-nowrap",
-                  )}
-                >
+                <ul className="flex flex-col gap-2 px-6 text-body-16">
                   {section.items.map((item) => (
                     <li key={item}>
                       <LinkedText>{item}</LinkedText>

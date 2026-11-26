@@ -49,12 +49,9 @@ async function submitForm(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("ChangePasswordFlow", () => {
-  it("links home, back to the settings and to forgot password", () => {
+  it("links back to the settings, on phones too, and to forgot password", () => {
     renderFlow(false);
-    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
-      "href",
-      "/home",
-    );
+    expect(screen.queryByRole("link", { name: "Back to home" })).toBeNull();
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
       "href",
       "/account/settings",
@@ -100,10 +97,6 @@ describe("ChangePasswordFlow", () => {
     expect(
       await screen.findByRole("heading", { name: "Set a PIN" }),
     ).toBeVisible();
-    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
-      "href",
-      "/home",
-    );
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(
       await screen.findByRole("heading", { name: "Set New Password" }),

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -28,6 +28,17 @@ describe("NotificationsButton", () => {
 
     await user.click(bell());
     expect(panel()).toBeNull();
+  });
+
+  it("stays, hidden from assistive tech, until it has shrunk into the bell", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<NotificationsButton />);
+    await user.click(bell());
+    await user.click(bell());
+    const closing = container.querySelector('[role="dialog"]');
+    expect(closing).toHaveAttribute("aria-hidden", "true");
+    fireEvent.animationEnd(closing!);
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it("closes on Escape and gives the focus back to the bell", async () => {

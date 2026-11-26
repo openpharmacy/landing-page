@@ -67,30 +67,20 @@ export function ChangePasswordFlow() {
 
 const backClass =
   "w-fit items-center gap-2 text-body-16 text-text-muted transition-colors hover:text-info-500";
-const arrow = (
-  <Icon src="/icons/account/arrow-left.svg" size={20} loading="eager" />
-);
+const arrow = <Icon src="/icons/account/arrow-left.svg" size={20} />;
 
 function Back({ href, onClick }: { href?: string; onClick?: () => void }) {
-  const desktop = cn(backClass, "hidden lg:inline-flex");
-  return (
-    <>
-      <Link href="/home" className={cn(backClass, "inline-flex lg:hidden")}>
-        {arrow}
-        Back to home
-      </Link>
-      {href ? (
-        <Link href={href} className={desktop}>
-          {arrow}
-          Back
-        </Link>
-      ) : (
-        <button type="button" onClick={onClick} className={desktop}>
-          {arrow}
-          Back
-        </button>
-      )}
-    </>
+  const className = cn(backClass, "inline-flex");
+  return href ? (
+    <Link href={href} className={className}>
+      {arrow}
+      Back
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={className}>
+      {arrow}
+      Back
+    </button>
   );
 }
 

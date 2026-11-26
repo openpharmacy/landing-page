@@ -16,7 +16,6 @@ export type ArticleSection = {
   title: string;
   lead?: string;
   items?: string[];
-  nowrap?: boolean;
 };
 
 export type HelpArticle = {
@@ -113,7 +112,6 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "Your medication will be added to your active scripts",
           "You can then order and refill your medication",
         ],
-        nowrap: true,
       },
     ],
   },

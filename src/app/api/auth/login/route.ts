@@ -42,12 +42,12 @@ export async function POST(request: Request) {
 function toUser(auth: {
   uid: string;
   email: string;
-  name: string;
-  surname: string;
+  name: string | null;
+  surname: string | null;
 }) {
   return {
     id: auth.uid,
     email: auth.email,
-    name: `${auth.name} ${auth.surname}`.trim(),
+    name: `${auth.name ?? ""} ${auth.surname ?? ""}`.trim(),
   };
 }

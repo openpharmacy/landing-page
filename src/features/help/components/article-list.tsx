@@ -20,14 +20,14 @@ export function ArticleList({ rows }: { rows: ArticleRow[] }) {
             className={
               row.kicker
                 ? "flex items-center gap-4 border-b border-[#e5e7eb] p-5 transition-colors hover:bg-bg-app"
-                : "flex min-h-[93px] items-center gap-4 border-b border-[#e5e7eb] px-5 transition-colors hover:bg-bg-app"
+                : "flex min-h-[93px] items-center gap-4 border-b border-[#e5e7eb] px-5 py-5 transition-colors hover:bg-bg-app"
             }
           >
             <span
               className={
                 row.kicker
-                  ? "flex min-w-0 flex-1 flex-col gap-1 min-[390px]:whitespace-nowrap"
-                  : "flex min-h-[52px] min-w-0 flex-1 flex-col gap-1 min-[390px]:whitespace-nowrap"
+                  ? "flex min-w-0 flex-1 flex-col gap-1"
+                  : "flex min-h-[52px] min-w-0 flex-1 flex-col justify-center gap-1"
               }
             >
               {row.kicker && (
@@ -35,11 +35,11 @@ export function ArticleList({ rows }: { rows: ArticleRow[] }) {
                   {row.kicker}
                 </span>
               )}
-              <span className="min-h-7 text-subtitle-18-bold text-[#101828] min-[390px]:truncate">
+              <span className="min-h-7 text-subtitle-18-bold text-[#101828]">
                 {row.title}
               </span>
               {row.detail && (
-                <span className="text-caption-12 text-secondary-300 min-[390px]:truncate">
+                <span className="text-caption-12 text-secondary-300">
                   {row.detail}
                 </span>
               )}

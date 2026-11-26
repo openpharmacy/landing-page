@@ -42,14 +42,11 @@ export function EmptyRefillSection() {
         titleClassName="lg:leading-6"
         linkClassName="hidden lg:inline"
       />
-      <div className="-mx-4 flex overflow-hidden px-4 lg:mx-0 lg:px-0">
-        <EmptyCard
-          iconSrc="/icons/home/capsule.svg"
-          title="No refills yet"
-          text="once you add prescriptions, refill options will appear hear."
-          className="w-[870px] shrink-0 lg:w-full"
-        />
-      </div>
+      <EmptyCard
+        iconSrc="/icons/home/capsule.svg"
+        title="No refills yet"
+        text="once you add prescriptions, refill options will appear hear."
+      />
     </section>
   );
 }
