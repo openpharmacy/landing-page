@@ -11,6 +11,7 @@ import {
   savePrefs,
   subscribePrefs,
   togglePref,
+  TOPICS,
   type Channel,
   type Prefs,
   type Topic,
@@ -43,11 +44,7 @@ const CHANNELS: {
   },
 ];
 
-const TOPICS: Record<Topic, { title: string; desc: string }> = {
-  orders: {
-    title: "Order Updates",
-    desc: "Get notified about order status, delivery, and pickup information",
-  },
+const LABELS: Record<Topic, { title: string; desc: string }> = {
   reminders: {
     title: "Prescription Reminders",
     desc: "Reminders to take your medication and refill prescriptions",
@@ -65,14 +62,6 @@ const TOPICS: Record<Topic, { title: string; desc: string }> = {
     desc: "Login alerts and security notifications",
   },
 };
-const DESKTOP_TOPICS: Topic[] = ["reminders", "promotions", "tips", "security"];
-const MOBILE_TOPICS: Topic[] = [
-  "orders",
-  "reminders",
-  "promotions",
-  "tips",
-  "security",
-];
 
 export function NotificationSettings({ storageKey }: { storageKey: string }) {
   const prefs = useSyncExternalStore(
@@ -107,18 +96,7 @@ export function NotificationSettings({ storageKey }: { storageKey: string }) {
             </div>
           </div>
 
-          <PreferenceList
-            topics={DESKTOP_TOPICS}
-            prefs={prefs}
-            onToggle={toggle}
-            className="hidden lg:flex"
-          />
-          <PreferenceList
-            topics={MOBILE_TOPICS}
-            prefs={prefs}
-            onToggle={toggle}
-            className="lg:hidden"
-          />
+          <PreferenceList prefs={prefs} onToggle={toggle} />
         </div>
       </div>
     </div>
@@ -126,31 +104,22 @@ export function NotificationSettings({ storageKey }: { storageKey: string }) {
 }
 
 function PreferenceList({
-  topics,
   prefs,
   onToggle,
-  className,
 }: {
-  topics: Topic[];
   prefs: Prefs;
   onToggle: (topic: Topic, channel: Channel) => void;
-  className: string;
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-2.5 rounded-card-lg border border-[#e5e7eb] bg-white py-[23px]",
-        className,
-      )}
-    >
-      {topics.map((topic, index) => {
-        const { title, desc } = TOPICS[topic];
+    <div className="flex flex-col gap-2.5 rounded-card-lg border border-[#e5e7eb] bg-white py-[23px]">
+      {TOPICS.map((topic, index) => {
+        const { title, desc } = LABELS[topic];
         return (
           <div
             key={topic}
             className={cn(
               "flex flex-col gap-4 px-[23px] lg:flex-row lg:items-center",
-              index < topics.length - 1 &&
+              index < TOPICS.length - 1 &&
                 "border-b border-[#e5e7eb] pb-[11px]",
             )}
           >

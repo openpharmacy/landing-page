@@ -210,6 +210,26 @@ describe("the actions menu", () => {
   });
 });
 
+describe("the phone sheet", () => {
+  it("slides up over a light scrim, rounded at the top only", () => {
+    card();
+    openMenu();
+    const menu = screen.getByRole("menu");
+    expect(menu).toHaveClass(
+      "max-lg:motion-safe:animate-sheet-in",
+      "rounded-t-card",
+      "lg:rounded-b-card",
+    );
+    expect(menu).not.toHaveClass("rounded-card");
+    expect(menu.previousElementSibling).toHaveClass(
+      "bg-scrim",
+      "animate-page-fade",
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
 describe("View QR-Code", () => {
   it("opens the script's detail page from the list", () => {
     card();

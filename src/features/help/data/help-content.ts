@@ -368,7 +368,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     excerpt: "Find the token in the eScript your doctor sent you",
     category: "prescriptions-scripts",
     keywords: ["scid", "qr code", "sms", "email"],
-    updated: "2026-11-06",
+    updated: "2026-11-25",
     intro:
       "Your doctor sends an eScript by SMS or email. Its link opens the eScript’s QR code and its token: 18 or more letters and numbers that start with 1, 2 or 3.",
     sections: [
@@ -376,7 +376,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         title: "Adding it to OpenPharmacy",
         items: [
           "Go to Scripts and select the + button.",
-          "Select Add Manually.",
+          "If you see Add Manually, select it.",
           "Type the token exactly as shown and select Submit Script.",
         ],
       },

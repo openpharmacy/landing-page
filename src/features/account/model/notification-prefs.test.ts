@@ -31,6 +31,22 @@ describe("parsePrefs", () => {
     expect(prefs.tips).toEqual({ email: true, push: true, sms: true });
     expect(parsePrefs("{")).toEqual(DEFAULT_PREFS);
   });
+
+  it("drops the Order Updates choices saved before that topic was removed", () => {
+    const prefs = parsePrefs(
+      JSON.stringify({
+        orders: { email: false, push: false, sms: true },
+        reminders: { push: false },
+      }),
+    );
+    expect(Object.keys(prefs)).toEqual([
+      "reminders",
+      "promotions",
+      "tips",
+      "security",
+    ]);
+    expect(prefs.reminders).toEqual({ email: true, push: false, sms: false });
+  });
 });
 
 describe("readPrefs / savePrefs", () => {
@@ -43,7 +59,7 @@ describe("readPrefs / savePrefs", () => {
   it("returns the same object until something changes", () => {
     const first = readPrefs("op_notifications:a");
     expect(readPrefs("op_notifications:a")).toBe(first);
-    savePrefs("op_notifications:a", togglePref(first, "orders", "push"));
+    savePrefs("op_notifications:a", togglePref(first, "reminders", "push"));
     expect(readPrefs("op_notifications:a")).not.toBe(first);
   });
 

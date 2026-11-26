@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   store: new Map<string, string>(),
@@ -125,6 +125,26 @@ describe("session lifetime: Remember me", () => {
     expect(sessionMaxAge(undefined)).toBe(THIRTY_DAYS);
     expect(sessionMaxAge("1")).toBe(THIRTY_DAYS);
     expect(sessionMaxAge("0")).toBeUndefined();
+  });
+});
+
+describe("op_active, for the idle sign-out", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("starts at sign-in with the session's lifetime and goes at sign-out", async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000, toFake: ["Date"] });
+    await writeSession({ ...auth, email_verified: true }, { remember: true });
+    expect(h.store.get("op_active")).toBe("1800000000000");
+    expect(h.options.get("op_active")).toMatchObject({
+      httpOnly: true,
+      maxAge: THIRTY_DAYS,
+    });
+
+    await writeSession({ ...auth, email_verified: true }, { remember: false });
+    expect(h.options.get("op_active")?.maxAge).toBeUndefined();
+
+    await clearSession();
+    expect(h.store.has("op_active")).toBe(false);
   });
 });
 

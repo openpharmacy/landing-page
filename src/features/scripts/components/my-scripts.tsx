@@ -122,6 +122,7 @@ export function MyScripts({
     hidden: hiddenNow[script.id] ?? script.hidden,
     archived: archivedNow[script.id] ?? archived.includes(script.id),
   });
+  const plusStep = synced || (!showList && !error) ? "manual" : "choose";
   const flat = !synced && allGroups.length === 1;
   const hasTags = allGroups.some((g) =>
     g.scripts.some((s) => !isTokenOnly(s) && s.tags.length > 0),
@@ -261,7 +262,7 @@ export function MyScripts({
             </div>
             <button
               type="button"
-              onClick={() => setAddStep("choose")}
+              onClick={() => setAddStep(plusStep)}
               aria-label="Add a script"
               className="flex size-14 shrink-0 items-center justify-center rounded-card bg-gradient-primary text-white transition-opacity hover:opacity-95"
             >
@@ -325,6 +326,7 @@ export function MyScripts({
         ) : !showList ? (
           <ScriptSourceCards
             variant="page"
+            aslConnected={synced}
             onAddManually={() => setAddStep("manual")}
           />
         ) : groups.length === 0 ? (

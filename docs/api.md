@@ -48,3 +48,6 @@ Apple already creates the account), `POST /stay-alive` and `GET /`.
   scripts (the patient name and most medication names). The first sync after
   Connect ASL renames them, and the last writer wins.
 - The 4-digit password-reset code has no limit on wrong tries.
+- Adding a token the user already has answers 200 and keeps one copy, so
+  `POST /api/scripts/add` refuses it first (409) when it is in the user's
+  list, from the ASL or added by hand.

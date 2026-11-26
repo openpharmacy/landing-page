@@ -9,6 +9,7 @@ import { CategoryBadge } from "./category-badge";
 import { ContactSupport } from "./contact-support";
 import { HelpPage } from "./help-page";
 import { HomeSearch } from "./home-search";
+import { LeaveHelpLink } from "./leave-help-link";
 import { PopularArticles } from "./popular-articles";
 
 const MOBILE_HEIGHTS = [
@@ -22,19 +23,24 @@ const MOBILE_HEIGHTS = [
 
 const ROWS = [HELP_CATEGORIES.slice(0, 3), HELP_CATEGORIES.slice(3)];
 
-export function HelpHome() {
+export function HelpHome({ backHref }: { backHref: string }) {
   return (
-    <HelpPage className="pt-[14px] pb-[50px]">
+    <HelpPage className="pt-2.5 pb-[50px]">
       <div className="flex flex-col gap-9">
-        <div className="flex flex-col items-center gap-9">
-          <div className="flex flex-col items-center text-center">
-            <h1 className="text-display-32 text-secondary-900">Help Center</h1>
-            <p className="max-w-[302px] text-body-14 text-secondary-300 lg:max-w-none lg:text-body-16">
-              Find answers to your questions and learn how to get the most out
-              of OpenPharmacy
-            </p>
+        <div className="flex flex-col gap-2 lg:gap-0">
+          <LeaveHelpLink href={backHref} />
+          <div className="flex flex-col items-center gap-9">
+            <div className="flex flex-col items-center text-center">
+              <h1 className="text-display-32 text-secondary-900">
+                Help Center
+              </h1>
+              <p className="max-w-[302px] text-body-14 text-secondary-300 lg:max-w-none lg:text-body-16">
+                Find answers to your questions and learn how to get the most out
+                of OpenPharmacy
+              </p>
+            </div>
+            <HomeSearch />
           </div>
-          <HomeSearch />
         </div>
 
         <section className="flex flex-col gap-4">

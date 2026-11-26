@@ -54,7 +54,7 @@ const LINK =
   "w-fit text-left text-body-14 text-footer-text transition-colors hover:text-white";
 
 const ABOUT =
-  "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.";
+  "Medication management made simple. Sync your eScripts, track your medications, and stay on top of your treatment.";
 
 export function Footer() {
   const showHidden = useShowHidden();
@@ -80,7 +80,7 @@ export function Footer() {
                 className="h-[20.5px] w-[124.4px]"
               />
             </div>
-            <p className="max-h-[180px] overflow-hidden text-body-14 text-footer-text lg:max-h-20 lg:max-w-[220px]">
+            <p className="text-body-14 text-footer-text lg:max-w-[220px]">
               {ABOUT}
             </p>
           </div>

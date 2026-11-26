@@ -27,6 +27,16 @@ const href = (name: string) =>
   screen.getByRole("link", { name }).getAttribute("href");
 
 describe("Footer", () => {
+  it("describes the product in the landing page's words", () => {
+    show(false);
+    expect(
+      screen.getByText(
+        "Medication management made simple. Sync your eScripts, track your medications, and stay on top of your treatment.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/lorem ipsum/i)).toBeNull();
+  });
+
   it("has no empty links", () => {
     show(false);
     for (const link of screen.getAllByRole("link")) {

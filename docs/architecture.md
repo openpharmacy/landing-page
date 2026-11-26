@@ -43,6 +43,7 @@ the page sends the user to sign in.
 | `op_uid`       | user id                                    | same                                          |
 | `op_user`      | name, email, email verified                | same                                          |
 | `op_remember`  | `1`, or `0` when Remember me was unticked  | same                                          |
+| `op_active`    | when the user was last active (ms)         | same                                          |
 | `op_last_user` | name and email, for the quick login        | 400 days, or the browser session              |
 | `op_device`    | device id, created on the first visit      | 400 days                                      |
 | `op_mysl`      | MySL access token as `uid:expiresAt:token` | the token's own                               |
@@ -58,11 +59,46 @@ the phone layout (it has no Remember me box) keep 30 days.
 
 - refuses POST/PUT/DELETE to `/api/*` from other sites (`Sec-Fetch-Site`, `Origin`);
 - creates `op_device`;
+- ends a session left idle for `OP_IDLE_TIMEOUT_MINUTES` (default 15):
+  it clears the cookies and sends a page to
+  `/sign-in?next=<page>&reason=idle`;
 - renews the ID token with `/identity/v1/refresh-token` when less than 2
   minutes are left, so the same request already uses the new token, with the
   lifetime chosen at sign-in. If the API refuses the refresh, it clears the
   session;
 - sends guests away from `/account/*`.
+
+## Idle sign-out
+
+Every session ends after `OP_IDLE_TIMEOUT_MINUTES` (default 15) without
+activity, "Remember me" included: Remember me only keeps the quick login's
+`op_last_user`.
+
+- `op_active` holds the time of the last activity. Sign-in, sign-up,
+  Google/Apple and a password or email change write it. The proxy renews it
+  for a page loaded in the browser and for a POST/PUT/DELETE to `/api/*`
+  other than the background sync. Background calls (`/api/app/version`,
+  `/api/auth/me`, `/api/auth/email-status`, `/api/scripts/sync`) and
+  prefetches do not count. A session from before the cookie starts counting
+  at its next request.
+- Next hides its router headers (`rsc`, `next-router-prefetch`) from the
+  proxy, so there an in-app navigation cannot be told from a prefetch. The
+  page counts it instead: `IdleSignOut` (`features/auth`, mounted by the root
+  layout for a signed-in user) listens for pointer, key, wheel, scroll, touch
+  and Back/Forward, shares the time with the other tabs through localStorage
+  (`op_last_activity`), and posts `/api/auth/activity` at most once a minute
+  while the user is active (every half limit for a limit under two minutes,
+  as in tests).
+- At the limit the page loads `/api/auth/expired?reason=idle&next=<page>`,
+  which clears the cookies and goes on to `/sign-in?next=<page>&reason=idle`,
+  which says why. It checks again when the tab is shown or focused, because
+  timers stop while a laptop sleeps.
+- Neither the page nor the proxy calls the API's sign-out: it ends every
+  session of the user, in other browsers too (test API, 2026-11-25), so an
+  idle tab would sign out a browser in use. Only this browser's cookies go.
+- A request after the limit (a tab opened again later) is ended by the
+  proxy, as above. The sign-in, sign-up and reset pages just open; an API
+  route answers as for a guest (401 with `signIn: true`).
 
 ## Scripts and the ASL
 

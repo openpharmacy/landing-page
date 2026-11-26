@@ -42,14 +42,14 @@ export function MenuSheet({
       <div
         aria-hidden
         onClick={onClose}
-        className="fixed inset-0 z-50 bg-[#131921]/95 lg:hidden"
+        className="fixed inset-0 z-50 animate-page-fade bg-scrim lg:hidden"
       />
       <div
         role="menu"
         aria-label={label}
         className={cn(
-          "z-50 flex flex-col gap-6 rounded-card border border-neutral-300 bg-white shadow-card",
-          "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:px-[23px] max-lg:pt-[23px] max-lg:pb-[35px]",
+          "z-50 flex flex-col gap-6 rounded-t-card border border-neutral-300 bg-white shadow-card lg:rounded-b-card",
+          "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:px-[23px] max-lg:pt-[23px] max-lg:pb-[35px] max-lg:motion-safe:animate-sheet-in",
           "lg:absolute lg:w-[266px] lg:p-[23px]",
           className,
         )}

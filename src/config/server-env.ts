@@ -21,3 +21,8 @@ export function apiConfig() {
 }
 
 export { isMockingEnabled };
+
+export function idleTimeoutMinutes() {
+  const minutes = Number(process.env.OP_IDLE_TIMEOUT_MINUTES);
+  return Number.isInteger(minutes) && minutes > 0 ? minutes : 15;
+}

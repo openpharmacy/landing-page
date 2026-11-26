@@ -90,7 +90,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("every scripts route", () => {
   it("asks to sign in without a session", async () => {
     h.store.delete("op_session");
-    const res = await add(post({ token: "21KR32J3Y51XKM1XK7" }));
+    const res = await add(post({ token: "21KR32M7VQ5XN2PB64" }));
     expect(res.status).toBe(401);
     expect(await res.json()).toMatchObject({ signIn: true });
     expect(api.calls).toEqual([]);
@@ -100,7 +100,7 @@ describe("every scripts route", () => {
     api.routes["/government/v1/barcode/medication-request"] = () => {
       throw apiError(403, "ID token has been revoked");
     };
-    const res = await add(post({ token: "21KR32J3Y51XKM1XK7" }));
+    const res = await add(post({ token: "21KR32M7VQ5XN2PB64" }));
     expect(res.status).toBe(401);
     expect(await res.json()).toMatchObject({ signIn: true });
     expect(h.store.has("op_session")).toBe(false);
@@ -113,7 +113,7 @@ describe("POST /api/scripts/add", () => {
     api.routes["/government/v1/barcode/medication-request"] = () => ({
       detail: "Medication(s) from SCID added successfully",
     });
-    const res = await add(post({ token: " 21kr32j3y51xkm1xk7 " }));
+    const res = await add(post({ token: " 21kr32m7vq5xn2pb64 " }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
 
@@ -122,7 +122,7 @@ describe("POST /api/scripts/add", () => {
     ]);
     expect(calls("/government/v1/barcode/medication-request")[0].body).toEqual({
       access_token: "mysl-1",
-      code: "21KR32J3Y51XKM1XK7",
+      code: "21KR32M7VQ5XN2PB64",
     });
     expect(h.store.get("op_mysl")).toMatch(/^u-1:\d+:mysl-1$/);
     expect(h.options.get("op_mysl")).toMatchObject({
@@ -130,14 +130,15 @@ describe("POST /api/scripts/add", () => {
       maxAge: 3600,
     });
 
-    await add(post({ token: "1XPR357KWQXMPN88R8" }));
+    await add(post({ token: "1C1RXDM5F4MKC2BVJ0" }));
     expect(calls(EXCHANGE)).toHaveLength(1);
+    expect(calls("/government/v1/barcode/medication-request")).toHaveLength(2);
   });
 
   it("does not use another user's MySL token", async () => {
     h.store.set("op_mysl", `u-2:${Date.now() + 3_600_000}:mysl-other`);
     api.routes["/government/v1/barcode/medication-request"] = () => null;
-    await add(post({ token: "21KR32J3Y51XKM1XK7" }));
+    await add(post({ token: "21KR32M7VQ5XN2PB64" }));
     expect(calls(EXCHANGE)).toHaveLength(1);
     expect(
       calls("/government/v1/barcode/medication-request")[0].body,
@@ -157,7 +158,7 @@ describe("POST /api/scripts/add", () => {
       }
       return null;
     };
-    const res = await add(post({ token: "21KR32J3Y51XKM1XK7" }));
+    const res = await add(post({ token: "21KR32M7VQ5XN2PB64" }));
     expect(res.status).toBe(200);
     expect(calls(EXCHANGE)).toHaveLength(1);
     expect(h.store.get("op_session")).toBe("id-1");
@@ -179,6 +180,22 @@ describe("POST /api/scripts/add", () => {
     const res = await add(post({ token: "21KR32AAAAAAAAAAAA" }));
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "eScript Token not found" });
+  });
+
+  it("refuses a token already in the list, added by hand or from the ASL", async () => {
+    for (const token of [
+      BARCODE.prescription_dspid,
+      ` ${ASL.prescription_dspid.toLowerCase()} `,
+    ]) {
+      const res = await add(post({ token }));
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({
+        error: "This script is already in your list.",
+      });
+    }
+    expect(calls(ESCRIPTS)).toHaveLength(2);
+    expect(calls(EXCHANGE)).toEqual([]);
+    expect(calls("/government/v1/barcode/medication-request")).toEqual([]);
   });
 });
 

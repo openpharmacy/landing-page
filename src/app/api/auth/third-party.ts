@@ -3,6 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { googleNames } from "@/features/auth/server/google-names";
 import { thirdPartyLogin } from "@/lib/api/op/identity";
 import { apiErrorResponse, invalidRequest } from "@/lib/api/op/respond";
 import { getDeviceId, writeSession } from "@/lib/auth/session";
@@ -19,17 +20,25 @@ export function thirdPartySignIn(provider: "google" | "apple") {
     const body = bodySchema.safeParse(await request.json().catch(() => null));
     if (!body.success) return invalidRequest(body.error);
 
+    const names =
+      provider === "google" ? googleNames(body.data.id_token) : body.data;
+
     try {
       const auth = await thirdPartyLogin(
         { provider, ...body.data },
         await getDeviceId(),
       );
-      await writeSession(auth, { remember: true });
+      const user = {
+        ...auth,
+        name: auth.name || names.name || "",
+        surname: auth.surname || names.surname || "",
+      };
+      await writeSession(user, { remember: true });
       return NextResponse.json({
         user: {
-          id: auth.uid,
-          email: auth.email,
-          name: `${auth.name ?? ""} ${auth.surname ?? ""}`.trim(),
+          id: user.uid,
+          email: user.email,
+          name: `${user.name} ${user.surname}`.trim(),
         },
         isNewUser: auth.is_new_user === true,
       });

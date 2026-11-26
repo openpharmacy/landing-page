@@ -5,9 +5,12 @@ import { clearSession } from "@/lib/auth/session";
 import { redirectTo, siteHost } from "@/lib/redirect";
 
 export async function GET(request: NextRequest) {
-  const next = safeNextPath(request.nextUrl.searchParams.get("next")) ?? "/";
+  const { searchParams } = request.nextUrl;
+  const next = safeNextPath(searchParams.get("next")) ?? "/";
   if (fromThisSite(request)) await clearSession();
-  return redirectTo(`/sign-in?${new URLSearchParams({ next })}`);
+  const query = new URLSearchParams({ next });
+  if (searchParams.get("reason") === "idle") query.set("reason", "idle");
+  return redirectTo(`/sign-in?${query}`);
 }
 
 function fromThisSite(request: NextRequest) {

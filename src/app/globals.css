@@ -30,6 +30,7 @@
   --color-checkbox-border: #b2c4de;
   --color-footer-text: #9eb6c9;
   --color-footer-border: #343d48;
+  --color-scrim: rgb(0 0 0 / 0.4);
 
   --font-sans: var(--font-lato), ui-sans-serif, system-ui, sans-serif;
   --font-brand: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -97,6 +98,16 @@
     }
     to {
       opacity: 0;
+    }
+  }
+
+  --animate-sheet-in: sheet-in 0.2s ease-out;
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
     }
   }
 }

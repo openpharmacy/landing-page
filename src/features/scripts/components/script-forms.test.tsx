@@ -118,6 +118,22 @@ describe("the token modal", () => {
     expect(screen.getByRole("button", { name: "Submit Script" })).toBeEnabled();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it("says so under the field when the script is already in the list", async () => {
+    answer(409, { error: "This script is already in your list." });
+    const { onClose, type, submit } = open();
+    type("21KR32J3Y51XKM1XK7");
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This script is already in your list.",
+    );
+    expect(screen.getByLabelText("eScript Token")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(refresh).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
 
 describe("personal notes", () => {
@@ -244,6 +260,21 @@ describe("the ASL setup form", () => {
       activationCode: "AB12-C3D",
       permission: true,
     });
+  });
+
+  it("turns a pasted or autofilled ISO date into DD/MM/YYYY", () => {
+    render(<AslSetupForm onContinue={vi.fn()} />);
+    const dob = screen.getByLabelText("Date of Birth");
+    for (const value of ["1991-02-28", "1991/02/28", "DOB - 1991-02-28"]) {
+      fireEvent.change(dob, { target: { value } });
+      expect(dob).toHaveValue("28/02/1991");
+    }
+    fireEvent.change(dob, { target: { value: "1991-2-8" } });
+    expect(dob).toHaveValue("08/02/1991");
+    fireEvent.change(dob, { target: { value: "2802" } });
+    expect(dob).toHaveValue("28/02");
+    fireEvent.change(dob, { target: { value: "28/02/1991" } });
+    expect(dob).toHaveValue("28/02/1991");
   });
 
   it("links the privacy note and explains the activation code", () => {
@@ -460,6 +491,18 @@ describe("My Scripts", () => {
     expect(titles()).toEqual(["Norfloxacin 400mg", "Metformin 500mg"]);
   });
 
+  it("slides the filters up as the menu sheets do on phones", () => {
+    render(<MyScripts groups={groups} synced={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter By" });
+    const [scrim, panel] = Array.from(sheet.children);
+    expect(scrim).toHaveClass(
+      "bg-scrim",
+      "max-sm:motion-safe:animate-page-fade",
+    );
+    expect(panel).toHaveClass("max-sm:motion-safe:animate-sheet-in");
+  });
+
   it("enables Clear All once something is picked", () => {
     render(<MyScripts groups={groups} synced={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
@@ -473,6 +516,60 @@ describe("My Scripts", () => {
       within(sheet).getByRole("button", { name: "Active" }),
     ).toHaveAttribute("aria-pressed", "false");
     expect(clear).toBeDisabled();
+  });
+
+  describe("the + button", () => {
+    const plus = () =>
+      fireEvent.click(screen.getByRole("button", { name: "Add a script" }));
+    const connectAsl = () =>
+      screen.queryByRole("link", { name: "Connect ASL Now" });
+
+    it("opens the token step while the empty state shows the choices", () => {
+      render(<MyScripts groups={[]} synced={false} />);
+      expect(connectAsl()).toHaveAttribute("href", "/scripts/connect-asl");
+      plus();
+      expect(screen.getByRole("dialog")).toHaveAccessibleName("Add a script");
+      expect(screen.getByLabelText("eScript Token")).toBeInTheDocument();
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("offers both ways over a list without the ASL", () => {
+      render(<MyScripts groups={groups} synced={false} />);
+      plus();
+      const chooser = screen.getByRole("dialog", { name: "Add Script" });
+      expect(
+        within(chooser).getByRole("link", { name: "Connect ASL Now" }),
+      ).toBeInTheDocument();
+      fireEvent.click(
+        within(chooser).getByRole("button", { name: "Add Manually" }),
+      );
+      expect(screen.getByRole("dialog")).toHaveAccessibleName("Add a script");
+    });
+
+    it("leaves Connect ASL out once the ASL is connected", () => {
+      const view = render(<MyScripts groups={[]} synced />);
+      expect(connectAsl()).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Add Manually" }),
+      ).toBeInTheDocument();
+      plus();
+      expect(screen.getByRole("dialog")).toHaveAccessibleName("Add a script");
+      view.unmount();
+
+      render(<MyScripts groups={groups} synced />);
+      plus();
+      expect(screen.getByRole("dialog")).toHaveAccessibleName("Add a script");
+      expect(connectAsl()).toBeNull();
+    });
+
+    it("offers both ways when the list could not be loaded", () => {
+      render(<MyScripts groups={[]} synced={false} error="Not available" />);
+      plus();
+      expect(
+        screen.getByRole("dialog", { name: "Add Script" }),
+      ).toBeInTheDocument();
+    });
   });
 
   it("leaves Tags out of the filters while no script has tags", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { Info } from "lucide-react";
 import Link from "next/link";
 
 import { Icon } from "@/components/ui/icon";
@@ -11,12 +12,33 @@ import { GoogleSignInButton } from "./google-sign-in-button";
 import { OptionButton } from "./option-button";
 import { OrDivider } from "./or-divider";
 
-export function SignInOptions({ next }: { next: string | null }) {
+export function SignInOptions({
+  next,
+  idleMinutes = null,
+}: {
+  next: string | null;
+  idleMinutes?: number | null;
+}) {
   const social = useSocialSignIn("sign-in", next);
 
   return (
     <>
       <div className="flex flex-col gap-8">
+        {idleMinutes !== null && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-card border border-info-500/30 bg-info-500/5 px-4 py-3 text-body-14 text-secondary-900"
+          >
+            <Info
+              className="mt-px size-5 shrink-0 text-info-500"
+              strokeWidth={2}
+            />
+            <span>
+              You were signed out after {idleMinutes}{" "}
+              {idleMinutes === 1 ? "minute" : "minutes"} of inactivity.
+            </span>
+          </p>
+        )}
         <div className="flex flex-col gap-2">
           <h1 className="text-h4-24 text-secondary-900 lg:text-display-32">
             Welcome back

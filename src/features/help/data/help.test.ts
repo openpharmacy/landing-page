@@ -65,6 +65,13 @@ describe("help content", () => {
     }
   });
 
+  it("asks for Add Manually only when + offers it", () => {
+    const steps = getArticle("where-to-find-my-escript-token")?.sections?.[0]
+      ?.items;
+    expect(steps).toContain("If you see Add Manually, select it.");
+    expect(steps).not.toContain("Select Add Manually.");
+  });
+
   it("lists only known popular articles", () => {
     for (const slug of POPULAR_ARTICLES) expect(getArticle(slug)).toBeDefined();
   });

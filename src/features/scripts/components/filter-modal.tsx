@@ -77,11 +77,11 @@ export function FilterModal({
       <button
         type="button"
         aria-label="Close"
-        className="absolute inset-0 cursor-default bg-black/60"
+        className="absolute inset-0 cursor-default bg-scrim max-sm:motion-safe:animate-page-fade sm:bg-black/60"
         onClick={onClose}
       />
 
-      <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-white sm:h-auto sm:max-h-full sm:max-w-[448px] sm:rounded-card">
+      <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-white max-sm:motion-safe:animate-sheet-in sm:h-auto sm:max-h-full sm:max-w-[448px] sm:rounded-card">
         <div className="flex shrink-0 items-center justify-between gap-4 border-b border-neutral-300 p-6">
           <h2 className="text-h4-24 text-[#101828]">Filter By</h2>
           <button

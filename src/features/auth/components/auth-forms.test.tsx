@@ -233,16 +233,21 @@ describe("SignInForm", () => {
     });
   });
 
-  it("shows the drawn wrong-password state for refused credentials", async () => {
+  it("shows refused credentials under Password, worded for a wrong email too", async () => {
     actions.signIn.mockRejectedValue(
       apiError(401, "Invalid Credentials. Please try again."),
     );
     submit("wrongpass1");
     expect(
       await screen.findByText(
-        "Incorrect password. Try again or reset your password.",
+        "Incorrect email or password. Try again or reset your password.",
       ),
-    ).toBeInTheDocument();
+    ).toHaveClass("text-caption-12");
+    expect(screen.getByLabelText("Email")).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.queryByText(/^Incorrect password/)).not.toBeInTheDocument();
   });
 
   it("shows any other refusal with the API's own message", async () => {
@@ -255,7 +260,7 @@ describe("SignInForm", () => {
     );
     expect(
       screen.queryByText(
-        "Incorrect password. Try again or reset your password.",
+        "Incorrect email or password. Try again or reset your password.",
       ),
     ).not.toBeInTheDocument();
   });

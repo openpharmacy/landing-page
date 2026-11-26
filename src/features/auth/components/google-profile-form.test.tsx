@@ -43,6 +43,14 @@ describe("GoogleProfileForm", () => {
     actions.completeProfile.mockReset().mockResolvedValue({ id: "u-1" });
   });
 
+  it("shows the provider's names and their initials", () => {
+    render(<GoogleProfileForm firstName="gail" lastName="Ng" />);
+    expect(screen.getByLabelText("First Name")).toHaveValue("gail");
+    expect(screen.getByLabelText("Last Name")).toHaveValue("Ng");
+    expect(screen.getByText("GN")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("starts with the terms unticked, as the email sign-up does", () => {
     renderForm();
     expect(screen.getByRole("checkbox")).not.toBeChecked();

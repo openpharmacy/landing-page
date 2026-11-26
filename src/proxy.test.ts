@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-const identity = vi.hoisted(() => ({ refreshToken: vi.fn() }));
+const identity = vi.hoisted(() => ({
+  refreshToken: vi.fn(),
+  signout: vi.fn(),
+}));
 vi.mock("@/lib/api/op/identity", () => identity);
+const mode = vi.hoisted(() => ({ mock: false }));
+vi.mock("@/config/env", () => ({
+  get isMockingEnabled() {
+    return mode.mock;
+  },
+}));
 
 import { SESSION_COOKIES } from "@/lib/auth/session";
 
@@ -242,5 +251,235 @@ describe("proxy", () => {
       expect(res.cookies.get(name)?.value).toBe("");
     }
     expect(res.status).toBe(307);
+  });
+});
+
+describe("proxy: idle sign-out", () => {
+  const MINUTE = 60_000;
+  const NOW = new Date("2026-11-25T10:00:00Z").getTime();
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    identity.signout.mockReset();
+    identity.refreshToken.mockReset();
+  });
+
+  function visit(
+    path: string,
+    {
+      idleMs,
+      method = "GET",
+      headers = {},
+      remember,
+    }: {
+      idleMs?: number;
+      method?: string;
+      headers?: Record<string, string>;
+      remember?: string;
+    } = {},
+  ) {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const cookies = [
+      `op_session=${idToken(3600)}`,
+      "op_refresh=rt-1",
+      "op_uid=u-1",
+      "op_device=dev-1",
+      `op_user=${encodeURIComponent(PROFILE)}`,
+      ...(remember ? [`op_remember=${remember}`] : []),
+      ...(idleMs === undefined ? [] : [`op_active=${NOW - idleMs}`]),
+    ];
+    return new NextRequest(`http://localhost${path}`, {
+      method,
+      headers: { ...headers, cookie: cookies.join("; ") },
+    });
+  }
+
+  const navigate = {
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-dest": "document",
+  };
+
+  it("after 15 minutes, clears the session and sends a page to sign in with the reason", async () => {
+    const res = await proxy(
+      visit("/scripts/detail?id=0a5e21f9c5c32a0b", {
+        idleMs: 15 * MINUTE,
+        headers: navigate,
+      }),
+    );
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(
+      "http://localhost/sign-in?next=%2Fscripts%2Fdetail%3Fid%3D0a5e21f9c5c32a0b&reason=idle",
+    );
+    for (const name of SESSION_COOKIES) {
+      expect(res.cookies.get(name)?.value).toBe("");
+    }
+    expect(res.cookies.get("op_device")).toBeUndefined();
+    expect(identity.signout).not.toHaveBeenCalled();
+  });
+
+  it("says why on the pages a guest may see too, Home and Help included", async () => {
+    for (const [path, next] of [
+      ["/home", "%2Fhome"],
+      ["/help?topic=1", "%2Fhelp%3Ftopic%3D1"],
+      ["/", "%2F"],
+    ]) {
+      const res = await proxy(visit(path, { idleMs: 20 * MINUTE }));
+      expect(res.headers.get("location")).toBe(
+        `http://localhost/sign-in?next=${next}&reason=idle`,
+      );
+    }
+  });
+
+  it("opens sign-in and sign-up as they are, signed out", async () => {
+    for (const path of ["/sign-in", "/sign-in/email?next=/home", "/sign-up"]) {
+      const res = await proxy(visit(path, { idleMs: 20 * MINUTE }));
+      expect(res.status).toBe(200);
+      expect(res.cookies.get("op_session")?.value).toBe("");
+      expect(forwarded(res).get("op_session")?.value).toBeFalsy();
+    }
+  });
+
+  it("lets an API call go on without the session, so the route answers 401", async () => {
+    const res = await proxy(
+      visit("/api/scripts/hide", { idleMs: 16 * MINUTE, method: "POST" }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+    const page = forwarded(res);
+    for (const name of SESSION_COOKIES) {
+      expect(page.get(name)?.value).toBeFalsy();
+      expect(res.cookies.get(name)?.value).toBe("");
+    }
+  });
+
+  it("lets a sign-in from an idle session start from a clean slate", async () => {
+    for (const route of ["login", "register", "google", "apple"]) {
+      const res = await proxy(
+        visit(`/api/auth/${route}`, { idleMs: 20 * MINUTE, method: "POST" }),
+      );
+      expect(res.status).toBe(200);
+      expect(forwarded(res).get("op_session")?.value).toBeFalsy();
+    }
+  });
+
+  it("keeps a session used within the limit", async () => {
+    const res = await proxy(visit("/scripts", { idleMs: 15 * MINUTE - 1000 }));
+    expect(res.status).toBe(200);
+    expect(forwarded(res).get("op_session")).toBeDefined();
+  });
+
+  it("does not renew the token of an idle session", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const req = new NextRequest("http://localhost/api/auth/me", {
+      headers: {
+        cookie: `op_session=${idToken(60)}; op_refresh=rt-1; op_uid=u-1; op_active=${NOW - 30 * MINUTE}`,
+      },
+    });
+    await proxy(req);
+    expect(identity.refreshToken).not.toHaveBeenCalled();
+  });
+
+  it("counts page loads and the user's changes as activity", async () => {
+    const cases = [
+      visit("/home", { idleMs: MINUTE, headers: navigate }),
+      visit("/help", { idleMs: MINUTE, headers: { accept: "text/html" } }),
+      visit("/api/auth/activity", { idleMs: MINUTE, method: "POST" }),
+      visit("/api/scripts/note", { idleMs: MINUTE, method: "PUT" }),
+      visit("/api/scripts/x", { idleMs: MINUTE, method: "DELETE" }),
+    ];
+    for (const req of cases) {
+      const res = await proxy(req);
+      expect(res.cookies.get("op_active")?.value).toBe(String(NOW));
+      expect(res.cookies.get("op_active")?.httpOnly).toBe(true);
+      expect(res.cookies.get("op_active")?.maxAge).toBe(2592000);
+      expect(forwarded(res).get("op_active")?.value).toBe(String(NOW));
+    }
+  });
+
+  it("keeps op_active as long as the session, the browser session without Remember me", async () => {
+    const res = await proxy(
+      visit("/home", { idleMs: MINUTE, headers: navigate, remember: "0" }),
+    );
+    expect(res.cookies.get("op_active")?.value).toBe(String(NOW));
+    expect(res.cookies.get("op_active")?.maxAge).toBeUndefined();
+  });
+
+  it("does not count background calls, prefetches or the router's own fetches", async () => {
+    const fetchMode = { "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" };
+    const cases = [
+      visit("/api/app/version", { idleMs: MINUTE }),
+      visit("/api/scripts/sync", { idleMs: MINUTE, method: "POST" }),
+      visit("/api/auth/me", { idleMs: MINUTE }),
+      visit("/api/auth/email-status", { idleMs: MINUTE }),
+      visit("/scripts", { idleMs: MINUTE, headers: fetchMode }),
+      visit("/scripts", { idleMs: MINUTE }),
+      visit("/home", {
+        idleMs: MINUTE,
+        headers: { ...navigate, "sec-purpose": "prefetch;prerender" },
+      }),
+      visit("/home", {
+        idleMs: MINUTE,
+        headers: { accept: "text/html", purpose: "prefetch" },
+      }),
+    ];
+    for (const req of cases) {
+      const res = await proxy(req);
+      expect(res.cookies.get("op_active")).toBeUndefined();
+    }
+  });
+
+  it("starts counting a session from before op_active, in mock mode's demo too", async () => {
+    const before = await proxy(visit("/api/auth/me"));
+    expect(before.status).toBe(200);
+    expect(before.cookies.get("op_active")?.value).toBe(String(NOW));
+
+    mode.mock = true;
+    const demo = await proxy(
+      new NextRequest("http://localhost/home", {
+        headers: { cookie: "op_session=demo" },
+      }),
+    );
+    mode.mock = false;
+    expect(demo.status).toBe(200);
+    expect(demo.cookies.get("op_active")?.value).toBe(String(NOW));
+
+    const garbled = await proxy(
+      new NextRequest("http://localhost/home", {
+        headers: { cookie: `op_session=${idToken(3600)}; op_active=soon` },
+      }),
+    );
+    expect(garbled.status).toBe(200);
+    expect(garbled.cookies.get("op_active")?.value).toBe(String(NOW));
+  });
+
+  it("takes the limit from OP_IDLE_TIMEOUT_MINUTES, 15 when it is not a whole number", async () => {
+    vi.stubEnv("OP_IDLE_TIMEOUT_MINUTES", "1");
+    expect((await proxy(visit("/home", { idleMs: MINUTE }))).status).toBe(307);
+    expect(
+      (await proxy(visit("/home", { idleMs: MINUTE - 1000 }))).status,
+    ).toBe(200);
+
+    for (const value of ["", "0", "-5", "1.5", "abc"]) {
+      vi.stubEnv("OP_IDLE_TIMEOUT_MINUTES", value);
+      expect(
+        (await proxy(visit("/home", { idleMs: 14 * MINUTE }))).status,
+      ).toBe(200);
+      expect(
+        (await proxy(visit("/home", { idleMs: 15 * MINUTE }))).status,
+      ).toBe(307);
+    }
+  });
+
+  it("still refuses a cross-site POST from an idle session", async () => {
+    const res = await proxy(
+      visit("/api/auth/activity", {
+        idleMs: MINUTE,
+        method: "POST",
+        headers: { "sec-fetch-site": "cross-site" },
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(res.cookies.get("op_active")).toBeUndefined();
   });
 });

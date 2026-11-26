@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { isMockingEnabled } from "@/config/env";
+import { idleTimeoutMinutes } from "@/config/server-env";
 import { jwtExpiry } from "@/lib/api/op/client";
 import { refreshToken } from "@/lib/api/op/identity";
 import {
+  ACTIVE_COOKIE,
   cookieOptions,
   DEVICE_COOKIE,
   DEVICE_MAX_AGE,
@@ -40,7 +42,21 @@ export async function proxy(request: NextRequest) {
   const idToken = request.cookies.get(SESSION_COOKIE)?.value;
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
   const uid = request.cookies.get(UID_COOKIE)?.value;
+  const remember = request.cookies.get(REMEMBER_COOKIE)?.value ?? "1";
+
+  const now = Date.now();
+  const lastActive = Number(request.cookies.get(ACTIVE_COOKIE)?.value);
+  const tracked = lastActive > 0;
+  const idle =
+    !!idToken && tracked && now - lastActive >= idleTimeoutMinutes() * 60_000;
+  if (idle) {
+    remove.push(...SESSION_COOKIES);
+  } else if (idToken && (!tracked || isActivity(request))) {
+    set.push([ACTIVE_COOKIE, String(now), sessionMaxAge(remember)]);
+  }
+
   if (
+    !idle &&
     !isMockingEnabled &&
     idToken &&
     jwtExpiry(idToken) - Date.now() < REFRESH_MARGIN_MS
@@ -50,7 +66,6 @@ export async function proxy(request: NextRequest) {
     if (refresh && uid) {
       try {
         const renewed = await refreshToken(refresh, uid, deviceId);
-        const remember = request.cookies.get(REMEMBER_COOKIE)?.value ?? "1";
         const maxAge = sessionMaxAge(remember);
         set.push([SESSION_COOKIE, renewed.idToken, maxAge]);
         set.push([REFRESH_COOKIE, renewed.refreshToken, maxAge]);
@@ -71,13 +86,16 @@ export async function proxy(request: NextRequest) {
   for (const [name, value] of set) request.cookies.set(name, value);
   for (const name of remove) request.cookies.delete(name);
 
+  const { pathname } = request.nextUrl;
   const signedIn = request.cookies.has(SESSION_COOKIE);
   const response =
-    !signedIn && request.nextUrl.pathname === "/home"
-      ? NextResponse.redirect(new URL("/", request.url))
-      : !signedIn && needsSignIn(request)
-        ? redirectToSignIn(request)
-        : NextResponse.next({ request });
+    idle && !pathname.startsWith("/api/") && !isAuthPage(pathname)
+      ? redirectToSignIn(request, "idle")
+      : !signedIn && pathname === "/home"
+        ? NextResponse.redirect(new URL("/", request.url))
+        : !signedIn && needsSignIn(request)
+          ? redirectToSignIn(request)
+          : NextResponse.next({ request });
 
   for (const [name, value, maxAge] of set) {
     response.cookies.set(name, value, cookieOptions(maxAge));
@@ -115,7 +133,29 @@ function needsSignIn(request: NextRequest) {
   );
 }
 
-function redirectToSignIn(request: NextRequest) {
+const isAuthPage = (pathname: string) =>
+  ["/sign-in", "/sign-up", "/forgot-password"].some((page) =>
+    within(pathname, page),
+  );
+
+function isActivity(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/api/")) {
+    return (
+      ["POST", "PUT", "PATCH", "DELETE"].includes(request.method) &&
+      pathname !== "/api/scripts/sync"
+    );
+  }
+  if (request.method !== "GET") return false;
+  const purpose =
+    request.headers.get("sec-purpose") ?? request.headers.get("purpose");
+  if (purpose?.includes("prefetch")) return false;
+  const mode = request.headers.get("sec-fetch-mode");
+  if (mode) return mode === "navigate";
+  return request.headers.get("accept")?.includes("text/html") ?? false;
+}
+
+function redirectToSignIn(request: NextRequest, reason?: "idle") {
   const url = request.nextUrl.clone();
   url.pathname = "/sign-in";
   url.search = "";
@@ -123,6 +163,7 @@ function redirectToSignIn(request: NextRequest) {
     "next",
     request.nextUrl.pathname + request.nextUrl.search,
   );
+  if (reason) url.searchParams.set("reason", reason);
   return NextResponse.redirect(url);
 }
 

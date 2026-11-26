@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { idleTimeoutMinutes } from "@/config/server-env";
 import { AuthPhotoHero } from "@/features/auth/components/auth-photo-hero";
 import { AuthSplit } from "@/features/auth/components/auth-split";
 import { SignInOptions } from "@/features/auth/components/sign-in-options";
@@ -10,9 +11,11 @@ export const metadata: Metadata = { title: "Sign in · Open Pharmacy" };
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; reason?: string }>;
 }) {
-  const next = safeNextPath((await searchParams).next);
+  const params = await searchParams;
+  const next = safeNextPath(params.next);
+  const idleMinutes = params.reason === "idle" ? idleTimeoutMinutes() : null;
 
   return (
     <AuthSplit
@@ -20,7 +23,7 @@ export default async function SignInPage({
       top="chooser"
       mobileMinHeight="min-h-[600px]"
     >
-      <SignInOptions next={next} />
+      <SignInOptions next={next} idleMinutes={idleMinutes} />
     </AuthSplit>
   );
 }

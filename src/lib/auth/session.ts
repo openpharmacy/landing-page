@@ -15,6 +15,7 @@ export const MYSL_COOKIE = "op_mysl";
 export const SYNC_COOKIE = "op_sync";
 export const REMEMBER_COOKIE = "op_remember";
 export const LAST_USER_COOKIE = "op_last_user";
+export const ACTIVE_COOKIE = "op_active";
 
 export const SESSION_COOKIES = [
   SESSION_COOKIE,
@@ -24,6 +25,7 @@ export const SESSION_COOKIES = [
   MYSL_COOKIE,
   SYNC_COOKIE,
   REMEMBER_COOKIE,
+  ACTIVE_COOKIE,
 ];
 
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
@@ -126,6 +128,7 @@ export async function writeSession(
   store.set(SESSION_COOKIE, auth.idToken, options);
   store.set(REFRESH_COOKIE, auth.refreshToken, options);
   store.set(UID_COOKIE, auth.uid, options);
+  store.set(ACTIVE_COOKIE, String(Date.now()), options);
   await writeProfile({
     email: auth.email,
     name: auth.name,

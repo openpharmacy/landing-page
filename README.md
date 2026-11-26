@@ -28,6 +28,7 @@ pnpm dev                      # http://localhost:3000
 | `OP_CONFORMANCE_ID`                  | no     | Sent as `x-conformance-id`. Default `OpenpharmacyApplication\|1.0`.                                                                                |
 | `OP_APP_VERSION`                     | no     | Sent to `/user/v1/version/verification`. Default `1.1.0`. When the API answers that it is no longer supported, every page shows "Update required". |
 | `HIDDEN_SCREENS`                     | no     | `enabled` shows the screens that are built but hidden (see below). Leave it unset in production.                                                   |
+| `OP_IDLE_TIMEOUT_MINUTES`            | no     | Minutes without activity before a user is signed out, "Remember me" included. A whole number, default `15`.                                        |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`       | no     | Google OAuth web client id. Without it the Google button says sign-in is not available yet.                                                        |
 | `NEXT_PUBLIC_APPLE_SERVICES_ID`      | no     | Apple Services ID. Same as above for Apple.                                                                                                        |
 
@@ -71,6 +72,9 @@ Any Node host works (Railway, Render, Vercel, a VM):
   localhost.
 
 The site sends the provider's ID token to `/identity/v1/third_party_auth_login`.
+Apple gives the user's name beside the token on the first sign-in only, and the
+site passes it on. Google's names are inside its token: the site reads them
+only to prefill the name step of a new account, which saves them.
 
 ## Hidden screens
 
@@ -87,7 +91,8 @@ src/app/            routes; (marketing) landing and Home, (auth) sign-in and
 src/app/api/        the site's server routes, the only way to the API
 src/lib/api/op/     the API client, one module per area, and the mock-mode answers
 src/lib/auth/       session cookies
-src/proxy.ts        renews the ID token, guards /account, refuses cross-site POSTs
+src/proxy.ts        ends idle sessions, renews the ID token, guards /account,
+                    refuses cross-site POSTs
 src/features/       one folder per area: components, model, server helpers
 src/components/     shared UI and layout
 docs/               architecture and API coverage

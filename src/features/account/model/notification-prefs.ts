@@ -1,11 +1,5 @@
 export const CHANNELS = ["email", "push", "sms"] as const;
-export const TOPICS = [
-  "orders",
-  "reminders",
-  "promotions",
-  "tips",
-  "security",
-] as const;
+export const TOPICS = ["reminders", "promotions", "tips", "security"] as const;
 
 export type Channel = (typeof CHANNELS)[number];
 export type Topic = (typeof TOPICS)[number];

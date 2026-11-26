@@ -16,7 +16,14 @@ import { Label } from "@/components/ui/label";
 import { aslSetupSchema, type AslSetup } from "../model/validation";
 import { ActivationCodeHelpModal } from "./script-dialogs";
 
+const ISO_DATE = /(?:^|\D)(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?!\d)/;
+
 function formatDob(input: string): string {
+  const iso = ISO_DATE.exec(input);
+  if (iso) {
+    const [, year, month, day] = iso;
+    return `${day.padStart(2, "0")}/${month.padStart(2, "0")}/${year}`;
+  }
   const digits = input.replace(/\D/g, "").slice(0, 8);
   if (digits.length <= 2) return digits;
   if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;

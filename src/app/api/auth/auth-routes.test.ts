@@ -342,6 +342,24 @@ describe("GET /api/auth/expired", () => {
     expect(h.store.has("op_session")).toBe(false);
   });
 
+  it("passes on that the session ended for being idle, and nothing else", async () => {
+    h.store.set("op_session", "id-1");
+    const go = (query: string) =>
+      expired(
+        new NextRequest(`http://localhost/api/auth/expired?${query}`, {
+          headers: { "sec-fetch-site": "same-origin" },
+        }),
+      );
+    const res = await go("reason=idle&next=%2Fscripts%3Fid%3D1");
+    expect(res.headers.get("location")).toBe(
+      "/sign-in?next=%2Fscripts%3Fid%3D1&reason=idle",
+    );
+    expect(h.store.has("op_session")).toBe(false);
+    expect((await go("reason=other")).headers.get("location")).toBe(
+      "/sign-in?next=%2F",
+    );
+  });
+
   it("does not sign anyone out from another site", async () => {
     await visit({ "sec-fetch-site": "cross-site" });
     expect(h.store.has("op_session")).toBe(true);

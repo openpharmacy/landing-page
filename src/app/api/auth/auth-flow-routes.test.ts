@@ -316,6 +316,59 @@ describe("POST /api/auth/google and /api/auth/apple", () => {
     });
   });
 
+  describe("names in Google's ID token", () => {
+    const googleToken = `h.${Buffer.from(
+      JSON.stringify({ sub: "g-1", given_name: " Gail ", family_name: "Ng" }),
+    ).toString("base64url")}.s`;
+
+    it("fill in the session of an account without a name, not the API", async () => {
+      api.thirdPartyLogin.mockResolvedValue({ ...auth, name: "", surname: "" });
+      const res = await google(post({ id_token: googleToken, nonce: "n-1" }));
+      expect(api.thirdPartyLogin).toHaveBeenCalledWith(
+        { provider: "google", id_token: googleToken, nonce: "n-1" },
+        "dev-1",
+      );
+      expect((await res.json()).user.name).toBe("Gail Ng");
+      expect(profileCookie()).toMatchObject({ name: "Gail", surname: "Ng" });
+    });
+
+    it("leave a name the API already has as it is", async () => {
+      api.thirdPartyLogin.mockResolvedValue({
+        ...auth,
+        name: "Abby",
+        surname: "Ng-Lee",
+      });
+      await google(post({ id_token: googleToken }));
+      expect(profileCookie()).toMatchObject({
+        name: "Abby",
+        surname: "Ng-Lee",
+      });
+    });
+
+    it("fill in only what the API left out", async () => {
+      api.thirdPartyLogin.mockResolvedValue({
+        ...auth,
+        name: "Abigail",
+        surname: null,
+      });
+      await google(post({ id_token: googleToken }));
+      expect(profileCookie()).toMatchObject({
+        name: "Abigail",
+        surname: "Ng",
+      });
+    });
+
+    it("are not read from an Apple token", async () => {
+      api.thirdPartyLogin.mockResolvedValue({ ...auth, name: "", surname: "" });
+      await apple(post({ id_token: googleToken }));
+      expect(api.thirdPartyLogin).toHaveBeenCalledWith(
+        { provider: "apple", id_token: googleToken },
+        "dev-1",
+      );
+      expect(profileCookie()).toMatchObject({ name: "", surname: "" });
+    });
+  });
+
   it("keeps an unverified provider email unverified", async () => {
     api.thirdPartyLogin.mockResolvedValue({ ...auth, email_verified: false });
     await apple(post({ id_token: "tok" }));

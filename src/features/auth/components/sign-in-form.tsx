@@ -18,7 +18,8 @@ import { signInSchema, type SignInInput } from "../model/schema";
 import { FormError } from "./form-error";
 import { PasswordInput } from "./password-input";
 
-const WRONG_PASSWORD = "Incorrect password. Try again or reset your password.";
+const WRONG_CREDENTIALS =
+  "Incorrect email or password. Try again or reset your password.";
 const UNAVAILABLE = "The service is not available right now. Please try again.";
 
 const rememberShown = () =>
@@ -53,7 +54,7 @@ export function SignInForm({
       router.refresh();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setError("password", { message: WRONG_PASSWORD });
+        setError("password", { message: WRONG_CREDENTIALS });
       } else if (error instanceof ApiError && error.status === 403) {
         setError("password", { message: error.message });
       } else {

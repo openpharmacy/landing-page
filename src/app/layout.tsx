@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 
+import { idleTimeoutMinutes } from "@/config/server-env";
+import { IdleSignOut } from "@/features/auth/components/idle-sign-out";
 import { getSession } from "@/lib/auth/session";
 import { showHiddenScreens } from "@/lib/features";
 import { userKey } from "@/lib/user-storage";
@@ -53,6 +55,7 @@ export default async function RootLayout({
           showHidden={showHidden}
           userKey={session ? userKey(session.uid) : null}
         >
+          {session && <IdleSignOut minutes={idleTimeoutMinutes()} />}
           {children}
         </Providers>
       </body>
