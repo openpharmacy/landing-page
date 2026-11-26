@@ -56,7 +56,7 @@ export function ScriptSourceCards({
                 "flex flex-col items-center gap-2 text-center",
                 page
                   ? "self-stretch px-5 lg:w-[427px] lg:self-center lg:px-0"
-                  : "w-[325px] max-w-none",
+                  : "max-w-[325px]",
               )}
             >
               <h2 className="text-title-20 text-neutral-900">Connect my ASL</h2>
