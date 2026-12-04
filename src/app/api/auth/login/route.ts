@@ -8,7 +8,7 @@ import {
   invalidRequest,
   isInvalidCredentials,
 } from "@/lib/api/op/respond";
-import { getDeviceId, writeSession } from "@/lib/auth/session";
+import { getDeviceId, rememberEmail, writeSession } from "@/lib/auth/session";
 
 const bodySchema = z.object({
   email: z.string().trim().email(),
@@ -24,6 +24,7 @@ export async function POST(request: Request) {
   try {
     const auth = await signin({ email, password }, await getDeviceId());
     await writeSession(auth, { remember, method: "email" });
+    await rememberEmail(remember ? auth.email : null);
     return NextResponse.json({ user: toUser(auth) });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {

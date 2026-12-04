@@ -18,8 +18,12 @@ const h = vi.hoisted(() => ({
     profile: { email: string; name: string; surname: string };
   },
   mock: false,
+  rememberedEmail: null as string | null,
 }));
-vi.mock("@/lib/auth/session", () => ({ getSession: async () => h.session }));
+vi.mock("@/lib/auth/session", () => ({
+  getSession: async () => h.session,
+  getRememberedEmail: async () => h.rememberedEmail,
+}));
 vi.mock("@/lib/auth/get-session", () => ({
   getServerSession: async () => h.session,
 }));
@@ -170,6 +174,19 @@ describe("/sign-up/email", () => {
 });
 
 describe("/sign-in/email", () => {
+  it("starts with the email Remember me kept, the box ticked", async () => {
+    h.rememberedEmail = "ann@b.com";
+    const page = await SignInEmailPage({ searchParams: Promise.resolve({}) });
+    expect(formProps(page)).toMatchObject({
+      defaultEmail: "ann@b.com",
+      defaultRemember: true,
+    });
+    h.rememberedEmail = null;
+    const empty = await SignInEmailPage({ searchParams: Promise.resolve({}) });
+    expect(formProps(empty)).toMatchObject({ defaultRemember: false });
+    expect(formProps(empty)).not.toHaveProperty("defaultEmail", "ann@b.com");
+  });
+
   it("falls back to the sign-in chooser on phones too, keeping ?next=", async () => {
     const page = await SignInEmailPage({
       searchParams: Promise.resolve({ next: "/scripts" }),

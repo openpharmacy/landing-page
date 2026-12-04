@@ -16,6 +16,7 @@ export const SYNC_COOKIE = "op_sync";
 export const REMEMBER_COOKIE = "op_remember";
 export const LAST_USER_COOKIE = "op_last_user";
 export const ACTIVE_COOKIE = "op_active";
+export const REMEMBERED_EMAIL_COOKIE = "op_remembered_email";
 
 export const SESSION_COOKIES = [
   SESSION_COOKIE,
@@ -192,5 +193,21 @@ export async function clearSession(): Promise<void> {
 }
 
 export async function forgetLastUser(): Promise<void> {
-  (await cookies()).delete(LAST_USER_COOKIE);
+  const store = await cookies();
+  store.delete(LAST_USER_COOKIE);
+  store.delete(REMEMBERED_EMAIL_COOKIE);
+}
+
+export async function rememberEmail(email: string | null): Promise<void> {
+  const store = await cookies();
+  if (email) {
+    store.set(REMEMBERED_EMAIL_COOKIE, email, cookieOptions(DEVICE_MAX_AGE));
+  } else {
+    store.delete(REMEMBERED_EMAIL_COOKIE);
+  }
+}
+
+export async function getRememberedEmail(): Promise<string | null> {
+  const email = (await cookies()).get(REMEMBERED_EMAIL_COOKIE)?.value;
+  return email?.includes("@") ? email : null;
 }

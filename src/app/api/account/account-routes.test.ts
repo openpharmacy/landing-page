@@ -57,6 +57,7 @@ function signIn() {
     "op_last_user",
     JSON.stringify({ name: "Ann Lee", email: "a@b.com" }),
   );
+  h.store.set("op_remembered_email", "a@b.com");
   h.store.set("op_session", "id-1");
   h.store.set("op_refresh", "rt-1");
   h.store.set("op_uid", "u-1");
@@ -421,6 +422,7 @@ describe("POST /api/account/delete", () => {
     expect(signedOut()).toBe(true);
     expect(h.store.get("op_device")).toBe("dev-1");
     expect(h.store.has("op_last_user")).toBe(false);
+    expect(h.store.has("op_remembered_email")).toBe(false);
   });
 
   it("keeps the session when the API refuses", async () => {
@@ -449,6 +451,7 @@ describe("POST /api/account/deactivate", () => {
     );
     expect(signedOut()).toBe(true);
     expect(h.store.has("op_last_user")).toBe(false);
+    expect(h.store.has("op_remembered_email")).toBe(false);
   });
 
   it('treats the test API\'s 403 "Could not sign out" as done', async () => {

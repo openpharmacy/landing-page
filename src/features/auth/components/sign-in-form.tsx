@@ -28,14 +28,16 @@ const rememberShown = () =>
 
 export function SignInForm({
   defaultEmail = "",
+  defaultRemember = false,
   next = null,
 }: {
   defaultEmail?: string;
+  defaultRemember?: boolean;
   next?: string | null;
 }) {
   const router = useRouter();
   const { signIn } = useAuthActions();
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(defaultRemember);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,

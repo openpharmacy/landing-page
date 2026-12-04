@@ -36,23 +36,27 @@ the page sends the user to sign in.
 
 ## Session
 
-| Cookie         | Holds                                      | Lifetime                                      |
-| -------------- | ------------------------------------------ | --------------------------------------------- |
-| `op_session`   | ID token                                   | 30 days, or the browser session (Remember me) |
-| `op_refresh`   | refresh token                              | same                                          |
-| `op_uid`       | user id                                    | same                                          |
-| `op_user`      | name, email, email verified                | same                                          |
-| `op_remember`  | `1`, or `0` when Remember me was unticked  | same                                          |
-| `op_active`    | when the user was last active (ms)         | same                                          |
-| `op_last_user` | name and email, for the quick login        | 400 days, or the browser session              |
-| `op_device`    | device id, created on the first visit      | 400 days                                      |
-| `op_mysl`      | MySL access token as `uid:expiresAt:token` | the token's own                               |
-| `op_sync`      | when the last background sync started      | 10 minutes                                    |
-| `op_archived`  | the user's archived scripts as `uid:id.id` | 400 days                                      |
+| Cookie                | Holds                                                    | Lifetime                                      |
+| --------------------- | -------------------------------------------------------- | --------------------------------------------- |
+| `op_session`          | ID token                                                 | 30 days, or the browser session (Remember me) |
+| `op_refresh`          | refresh token                                            | same                                          |
+| `op_uid`              | user id                                                  | same                                          |
+| `op_user`             | name, email, email verified                              | same                                          |
+| `op_remember`         | `1`, or `0` when Remember me was unticked                | same                                          |
+| `op_active`           | when the user was last active (ms)                       | same                                          |
+| `op_last_user`        | name and email, for the quick login                      | 400 days, or the browser session              |
+| `op_remembered_email` | the email "Remember me" keeps for the next email sign-in | 400 days                                      |
+| `op_device`           | device id, created on the first visit                    | 400 days                                      |
+| `op_mysl`             | MySL access token as `uid:expiresAt:token`               | the token's own                               |
+| `op_sync`             | when the last background sync started                    | 10 minutes                                    |
+| `op_archived`         | the user's archived scripts as `uid:id.id`               | 400 days                                      |
 
 All are httpOnly, `SameSite=Lax`, and `Secure` in production. Sign-out
-clears all but `op_device` and `op_last_user`; deleting or deactivating the
-account also clears `op_last_user`. Sign-up, Google/Apple and a sign-in on
+clears all but `op_device`, `op_last_user` and `op_remembered_email`; deleting
+or deactivating the account also clears those two. An email sign-in with
+"Remember me" ticked (and every one on the phone layout) writes
+`op_remembered_email`, and the email sign-in form starts with that email and
+the box ticked; unticked, it is deleted. Sign-up, Google/Apple and a sign-in on
 the phone layout (it has no Remember me box) keep 30 days.
 
 Every sign-in, and the "Log In" at the end of sign-up, opens Home. The
@@ -75,8 +79,8 @@ followed afterwards.
 ## Idle sign-out
 
 Every session ends after `OP_IDLE_TIMEOUT_MINUTES` (default 15) without
-activity, "Remember me" included: Remember me only keeps the quick login's
-`op_last_user`.
+activity, "Remember me" included: Remember me only keeps the email for the
+next sign-in (`op_remembered_email`) and the quick login's `op_last_user`.
 
 - `op_active` holds the time of the last activity. Sign-in, sign-up,
   Google/Apple and a password or email change write it. The proxy renews it

@@ -154,6 +154,18 @@ describe("POST /api/auth/login", () => {
     expect(h.store.get("op_remember")).toBe("0");
   });
 
+  it("keeps the email for the next sign-in when Remember me is ticked", async () => {
+    api.signin.mockResolvedValue(auth);
+    await login(post({ email: "a@b.com", password: "secret12" }));
+    expect(h.store.get("op_remembered_email")).toBe("a@b.com");
+    expect(h.maxAge.get("op_remembered_email")).toBe(60 * 60 * 24 * 400);
+
+    await login(
+      post({ email: "a@b.com", password: "secret12", remember: false }),
+    );
+    expect(h.store.has("op_remembered_email")).toBe(false);
+  });
+
   it("remembers who signed in, for the quick login", async () => {
     api.signin.mockResolvedValue(auth);
     await login(post({ email: "a@b.com", password: "secret12" }));
@@ -285,7 +297,8 @@ describe("POST /api/auth/logout", () => {
     expect(h.store.get("op_device")).toBe("dev-1");
   });
 
-  it("clears the sync throttle too and keeps the last user", async () => {
+  it("clears the sync throttle too and keeps the last user and remembered email", async () => {
+    h.store.set("op_remembered_email", "a@b.com");
     h.store.set("op_session", "id-1");
     h.store.set("op_uid", "u-1");
     h.store.set("op_user", JSON.stringify({ email: "a@b.com" }));
@@ -300,6 +313,7 @@ describe("POST /api/auth/logout", () => {
     expect(h.store.has("op_sync")).toBe(false);
     expect(h.store.has("op_remember")).toBe(false);
     expect(h.store.has("op_last_user")).toBe(true);
+    expect(h.store.get("op_remembered_email")).toBe("a@b.com");
   });
 
   it("still clears the cookies when the API call fails", async () => {

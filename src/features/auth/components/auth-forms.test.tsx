@@ -226,6 +226,15 @@ describe("SignInForm", () => {
       );
     });
 
+    it("starts ticked when this browser remembers the email", () => {
+      desktop(true);
+      render(<SignInForm defaultEmail="ann@b.com" defaultRemember />);
+      expect(screen.getByLabelText("Email")).toHaveValue("ann@b.com");
+      expect(
+        screen.getByRole("checkbox", { name: "Remember me" }),
+      ).toBeChecked();
+    });
+
     it("keeps a phone signed in: its layout has no box", async () => {
       desktop(false);
       actions.signIn.mockResolvedValue({ id: "u-1", email: "ann@b.com" });
