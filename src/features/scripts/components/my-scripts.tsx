@@ -358,7 +358,7 @@ export function MyScripts({
                     <span className="text-title-20 text-[#101828]">
                       {group.name}
                     </span>
-                    <span className="text-body-14 text-[#6a7282]">
+                    <span className="translate-y-0.5 text-body-14 text-[#6a7282]">
                       ({group.scripts.length})
                     </span>
                   </div>
