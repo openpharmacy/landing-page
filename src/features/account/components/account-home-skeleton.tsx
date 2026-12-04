@@ -44,7 +44,7 @@ export function AccountHomeSkeleton({ banner }: { banner: boolean }) {
             <div className="divide-y divide-[#e5e7eb]">
               <Row className="h-[93px]" />
               <Row className="h-[93px]" />
-              <Row className="hidden h-[93px] lg:flex" />
+              <Row className="h-[93px]" />
               <Row className="h-[93px]" />
               <Row className="h-[92px]" />
             </div>

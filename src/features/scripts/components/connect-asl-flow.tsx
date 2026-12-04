@@ -1,10 +1,10 @@
 "use client";
 
 import { ArrowLeft, CircleCheck } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { GoBackLink } from "@/components/navigation/go-back-link";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
@@ -222,9 +222,9 @@ function BackLink({
   );
   if (href) {
     return (
-      <Link href={href} className={cn(BACK_LINK, className)}>
+      <GoBackLink href={href} className={cn(BACK_LINK, className)}>
         {content}
-      </Link>
+      </GoBackLink>
     );
   }
   return (

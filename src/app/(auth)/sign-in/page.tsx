@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { idleTimeoutMinutes } from "@/config/server-env";
+import { googleClientSecret, idleTimeoutMinutes } from "@/config/server-env";
 import { AuthPhotoHero } from "@/features/auth/components/auth-photo-hero";
 import { AuthSplit } from "@/features/auth/components/auth-split";
 import { SignInOptions } from "@/features/auth/components/sign-in-options";
@@ -23,7 +23,11 @@ export default async function SignInPage({
       top="chooser"
       mobileMinHeight="min-h-[600px]"
     >
-      <SignInOptions next={next} idleMinutes={idleMinutes} />
+      <SignInOptions
+        next={next}
+        idleMinutes={idleMinutes}
+        googleCode={googleClientSecret() !== null}
+      />
     </AuthSplit>
   );
 }

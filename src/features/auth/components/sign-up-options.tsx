@@ -11,8 +11,14 @@ import { GoogleSignInButton } from "./google-sign-in-button";
 import { OptionButton } from "./option-button";
 import { OrDivider } from "./or-divider";
 
-export function SignUpOptions({ next }: { next: string | null }) {
-  const social = useSocialSignIn("sign-up", next);
+export function SignUpOptions({
+  next,
+  googleCode = false,
+}: {
+  next: string | null;
+  googleCode?: boolean;
+}) {
+  const social = useSocialSignIn("sign-up", next, googleCode);
 
   return (
     <>
@@ -31,10 +37,10 @@ export function SignUpOptions({ next }: { next: string | null }) {
             <GoogleSignInButton button={social.googleButton} />
           ) : (
             <OptionButton
-              className="gap-2 lg:gap-[15px]"
+              className="gap-2 lg:gap-[11px]"
               onClick={() => social.start("google")}
             >
-              <Icon src="/icons/auth/google.svg" size={20} />
+              <Icon src="/icons/auth/google.svg" size={24} />
               Sign up with Google
             </OptionButton>
           )}
@@ -58,7 +64,7 @@ export function SignUpOptions({ next }: { next: string | null }) {
             href={withNext("/sign-up/email", next)}
           >
             <Icon src="/icons/auth/envelope.svg" size={24} />
-            Sign up email
+            Sign up with Email
           </OptionButton>
           <p className="text-center text-body-14 text-secondary-500">
             Already have an account?{" "}

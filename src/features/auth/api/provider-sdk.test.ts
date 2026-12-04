@@ -8,6 +8,7 @@ import {
   loadScript,
   prepareApple,
   prepareGoogle,
+  prepareGoogleCode,
 } from "./provider-sdk";
 
 function fakeGoogle() {
@@ -98,6 +99,92 @@ describe("prepareGoogle", () => {
     await prepareGoogle("client-1", "signin", onToken);
     google.config!.callback({});
     expect(onToken).not.toHaveBeenCalled();
+  });
+});
+
+describe("prepareGoogleCode", () => {
+  type Config = {
+    client_id: string;
+    scope: string;
+    ux_mode: string;
+    select_account: boolean;
+    callback: (response: { code?: string; error?: string }) => void;
+    error_callback: (error: { type?: string }) => void;
+  };
+
+  function fakeOAuth2() {
+    const requestCode = vi.fn<() => void>();
+    const google: { config?: Config; requestCode: typeof requestCode } = {
+      requestCode,
+    };
+    window.google = {
+      accounts: {
+        oauth2: {
+          initCodeClient: (config) => {
+            google.config = config;
+            return { requestCode };
+          },
+        },
+      },
+    };
+    return google;
+  }
+
+  it("asks Google for a code in a popup, with the user's choice of account", async () => {
+    const google = fakeOAuth2();
+    await prepareGoogleCode("client-1");
+    expect(google.config).toMatchObject({
+      client_id: "client-1",
+      scope: "openid email profile",
+      ux_mode: "popup",
+      select_account: true,
+    });
+  });
+
+  it("opens the popup at once and returns the code", async () => {
+    const google = fakeOAuth2();
+    const client = await prepareGoogleCode("client-1");
+    const code = client.request();
+    expect(google.requestCode).toHaveBeenCalledOnce();
+    google.config!.callback({ code: "4/code-1" });
+    await expect(code).resolves.toBe("4/code-1");
+  });
+
+  it("treats a closed popup and a declined consent as cancelled", async () => {
+    const google = fakeOAuth2();
+    const client = await prepareGoogleCode("client-1");
+    const closed = client.request();
+    google.config!.error_callback({ type: "popup_closed" });
+    await expect(closed).rejects.toThrow(CANCELLED);
+    const declined = client.request();
+    google.config!.callback({ error: "access_denied" });
+    await expect(declined).rejects.toThrow(CANCELLED);
+  });
+
+  it("says so when the popup cannot open, and reports other failures", async () => {
+    const google = fakeOAuth2();
+    const client = await prepareGoogleCode("client-1");
+    const blocked = client.request();
+    google.config!.error_callback({ type: "popup_failed_to_open" });
+    await expect(blocked).rejects.toThrow(
+      "Google's sign-in window could not open. Allow pop-ups for this site and try again.",
+    );
+    const failed = client.request();
+    google.config!.callback({ error: "invalid_request" });
+    await expect(failed).rejects.toThrow(
+      "Google sign-in failed. Please try again.",
+    );
+  });
+
+  it("starts over on a second click, the first counting as closed", async () => {
+    const google = fakeOAuth2();
+    const client = await prepareGoogleCode("client-1");
+    const first = client.request();
+    const second = client.request();
+    await expect(first).rejects.toThrow(CANCELLED);
+    google.config!.callback({ code: "4/code-2" });
+    await expect(second).resolves.toBe("4/code-2");
+    expect(google.requestCode).toHaveBeenCalledTimes(2);
   });
 });
 

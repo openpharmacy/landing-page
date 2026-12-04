@@ -1,9 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import SignInEmailPage from "./sign-in/email/page";
+import SignInEmailPage, {
+  metadata as signInEmailMetadata,
+} from "./sign-in/email/page";
 import SignUpBiometricsPage from "./sign-up/biometrics/page";
 import SignUpDonePage from "./sign-up/done/page";
-import SignUpEmailPage from "./sign-up/email/page";
+import SignUpEmailPage, {
+  metadata as signUpEmailMetadata,
+} from "./sign-up/email/page";
 import GoogleSignUpPage from "./sign-up/google/page";
 import SignUpPage from "./sign-up/page";
 import SetPinPage from "./sign-up/pin/page";
@@ -72,6 +76,7 @@ beforeEach(() => {
   h.session = null;
   h.mock = false;
 });
+afterEach(() => vi.unstubAllEnvs());
 
 const query = (next?: string) => ({
   searchParams: Promise.resolve(next === undefined ? {} : { next }),
@@ -144,13 +149,43 @@ describe("?next= through sign-up", () => {
   });
 });
 
+describe("/sign-up", () => {
+  it("uses our own Google button once the server has Google's client secret", async () => {
+    const googleCode = async () =>
+      (formProps(await SignUpPage(query())) as { googleCode?: boolean })
+        .googleCode;
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
+    expect(await googleCode()).toBe(false);
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret-1");
+    expect(await googleCode()).toBe(true);
+  });
+});
+
+describe("/sign-up/email", () => {
+  it("falls back to the sign-up chooser, keeping ?next=", async () => {
+    const page = await SignUpEmailPage(query("/scripts"));
+    expect(page.props.backHref).toBe("/sign-up?next=%2Fscripts");
+    expect((await SignUpEmailPage(query())).props.backHref).toBe("/sign-up");
+  });
+});
+
+describe("/sign-in/email", () => {
+  it("falls back to the sign-in chooser on phones too, keeping ?next=", async () => {
+    const page = await SignInEmailPage({
+      searchParams: Promise.resolve({ next: "/scripts" }),
+    });
+    expect(page.props.backHref).toBe("/sign-in?next=%2Fscripts");
+    expect(page.props).not.toHaveProperty("mobileBackHref");
+  });
+});
+
 describe("/sign-up/done", () => {
   const logIn = async (next?: string) =>
     formProps(await SignUpDonePage(query(next)))?.href;
 
-  it("goes to ?next=, else Home, when signed in", async () => {
+  it("goes Home when signed in, whatever ?next= says", async () => {
     signedIn();
-    expect(await logIn("/scripts")).toBe("/scripts");
+    expect(await logIn("/scripts")).toBe("/home");
     expect(await logIn()).toBe("/home");
     for (const next of OFF_SITE) {
       expect(await logIn(next)).toBe("/home");
@@ -206,5 +241,16 @@ describe("/sign-up/google", () => {
       searchParams: Promise.resolve({ next: "//evil.example" }),
     });
     expect(formProps(offSite)?.next).toBeNull();
+  });
+});
+
+describe("the email pages' titles", () => {
+  it("write Email with a capital E, as the choosers do", () => {
+    expect(signInEmailMetadata.title).toBe(
+      "Sign in with Email · Open Pharmacy",
+    );
+    expect(signUpEmailMetadata.title).toBe(
+      "Sign up with Email · Open Pharmacy",
+    );
   });
 });

@@ -20,7 +20,6 @@ export default async function SetPinPage({
     <AuthSplit
       hero={<AuthPhotoHero />}
       backHref={withNext("/sign-up/verify", next)}
-      backLabel="Back"
       mobileMinHeight="min-h-[733px]"
     >
       <SetPinForm next={next} />

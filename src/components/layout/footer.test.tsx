@@ -44,24 +44,23 @@ describe("Footer", () => {
     }
     expect(href("Prescriptions")).toBe("/scripts");
     expect(href("Help Center")).toBe("/help");
-    expect(href("Shipping Policy")).toBe("/shipping");
     expect(href("Contact Us")).toBe("mailto:hello@openpharmacy.com");
     expect(href("Privacy")).toBe("/privacy");
     expect(href("Terms")).toBe("/terms");
   });
 
+  it("leaves out the pharmacy store and the shipping policy", () => {
+    show(false);
+    expect(screen.queryByText("Pharmacy Store")).toBeNull();
+    expect(screen.queryByText("Shipping Policy")).toBeNull();
+    expect(
+      screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ).not.toContain("/shipping");
+  });
+
   it("explains the entries the web does not have yet", async () => {
     const user = userEvent.setup();
     show(false);
-    await user.click(screen.getByRole("button", { name: "Pharmacy Store" }));
-    expect(
-      screen.getByRole("dialog", {
-        name: "The pharmacy store isn’t available yet",
-      }),
-    ).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
-
     await user.click(
       screen.getByRole("button", { name: "Compliance Tracking" }),
     );
@@ -70,12 +69,16 @@ describe("Footer", () => {
         name: "Compliance tracking isn’t available yet",
       }),
     ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("closes a notice when the page changes under it", async () => {
     const user = userEvent.setup();
     const { rerender } = show(false);
-    await user.click(screen.getByRole("button", { name: "Pharmacy Store" }));
+    await user.click(
+      screen.getByRole("button", { name: "Compliance Tracking" }),
+    );
     pathname = "/home";
     rerender(footer(false));
     expect(screen.queryByRole("dialog")).toBeNull();

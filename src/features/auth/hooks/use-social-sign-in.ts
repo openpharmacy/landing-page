@@ -5,16 +5,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isMockingEnabled } from "@/config/env";
 
-import type { Provider, ProviderPayload } from "../api/auth-api";
+import type { Provider } from "../api/auth-api";
 import {
   CANCELLED,
   type GoogleButton,
+  type GoogleCodeClient,
   prepareApple,
   prepareGoogle,
+  prepareGoogleCode,
   type PreparedProvider,
   type ProviderToken,
 } from "../api/provider-sdk";
 import type { GoogleAccount } from "../components/google-account-modal";
+import { scrollHomeToTop } from "../model/home";
 import { useAuthActions } from "./use-auth-actions";
 
 const googleClientId = () => process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
@@ -34,16 +37,26 @@ const MOCK_ID_TOKEN = "mock-google-id-token";
 
 type Intent = keyof typeof UNAVAILABLE;
 
-export function useSocialSignIn(intent: Intent, next: string | null = null) {
+export function useSocialSignIn(
+  intent: Intent,
+  next: string | null = null,
+  googleCode = false,
+) {
   const router = useRouter();
-  const { signInWithProvider } = useAuthActions();
+  const { signInWithProvider, signInWithGoogleCode } = useAuthActions();
   const [notice, setNotice] = useState<string | null>(null);
   const [mockOpen, setMockOpen] = useState(false);
   const [googleButton, setGoogleButton] = useState<GoogleButton | null>(null);
   const loading = useRef<
-    Partial<Record<Provider, Promise<GoogleButton | PreparedProvider>>>
+    Partial<
+      Record<
+        Provider,
+        Promise<GoogleButton | GoogleCodeClient | PreparedProvider>
+      >
+    >
   >({});
   const apple = useRef<PreparedProvider | null>(null);
+  const google = useRef<GoogleCodeClient | null>(null);
   const waiting = useRef(false);
   const onGoogleToken = useRef<(token: ProviderToken) => void>(() => {});
 
@@ -54,20 +67,24 @@ export function useSocialSignIn(intent: Intent, next: string | null = null) {
       let pending = loading.current[provider];
       if (!pending) {
         pending =
-          provider === "google"
-            ? prepareGoogle(
-                id,
-                intent === "sign-up" ? "signup" : "signin",
-                (token) => onGoogleToken.current(token),
-              )
-            : prepareApple(id);
+          provider === "apple"
+            ? prepareApple(id)
+            : googleCode
+              ? prepareGoogleCode(id)
+              : prepareGoogle(
+                  id,
+                  intent === "sign-up" ? "signup" : "signin",
+                  (token) => onGoogleToken.current(token),
+                );
         loading.current[provider] = pending;
         pending.then(
           (prepared) => {
-            if (provider === "google") {
-              setGoogleButton(prepared as GoogleButton);
-            } else {
+            if (provider === "apple") {
               apple.current = prepared as PreparedProvider;
+            } else if (googleCode) {
+              google.current = prepared as GoogleCodeClient;
+            } else {
+              setGoogleButton(prepared as GoogleButton);
             }
           },
           (error: unknown) => {
@@ -78,7 +95,7 @@ export function useSocialSignIn(intent: Intent, next: string | null = null) {
       }
       return pending;
     },
-    [intent],
+    [intent, googleCode],
   );
 
   useEffect(() => {
@@ -88,13 +105,17 @@ export function useSocialSignIn(intent: Intent, next: string | null = null) {
     }
   }, [prepare]);
 
+  const viaApple = (prepared: PreparedProvider) =>
+    prepared.request().then((token) => signInWithProvider("apple", token));
+  const viaGoogleCode = (client: GoogleCodeClient) =>
+    client.request().then(signInWithGoogleCode);
+
   async function finish(
-    provider: Provider,
-    token: Promise<ProviderPayload>,
+    signedIn: Promise<{ isNewUser: boolean }>,
     mockAccount?: GoogleAccount | null,
   ) {
     try {
-      const { isNewUser } = await signInWithProvider(provider, await token);
+      const { isNewUser } = await signedIn;
       if (isNewUser || (isMockingEnabled && intent === "sign-up")) {
         const query = new URLSearchParams();
         if (mockAccount) {
@@ -107,8 +128,9 @@ export function useSocialSignIn(intent: Intent, next: string | null = null) {
         router.refresh();
         return;
       }
-      router.push(next ?? "/home");
+      router.push("/home");
       router.refresh();
+      scrollHomeToTop();
     } catch (error) {
       if (error instanceof Error && error.message === CANCELLED) return;
       setNotice(error instanceof Error ? error.message : UNAVAILABLE[intent]);
@@ -123,7 +145,11 @@ export function useSocialSignIn(intent: Intent, next: string | null = null) {
       return;
     }
     if (provider === "apple" && apple.current) {
-      void finish(provider, apple.current.request());
+      void finish(viaApple(apple.current));
+      return;
+    }
+    if (provider === "google" && google.current) {
+      void finish(viaGoogleCode(google.current));
       return;
     }
     const pending = prepare(provider);
@@ -136,7 +162,9 @@ export function useSocialSignIn(intent: Intent, next: string | null = null) {
     try {
       const loaded = await pending;
       if (provider === "apple") {
-        void finish(provider, (loaded as PreparedProvider).request());
+        void finish(viaApple(loaded as PreparedProvider));
+      } else if (googleCode) {
+        void finish(viaGoogleCode(loaded as GoogleCodeClient));
       }
     } catch {
       setNotice(NOT_LOADED[provider]);
@@ -147,14 +175,13 @@ export function useSocialSignIn(intent: Intent, next: string | null = null) {
 
   useEffect(() => {
     onGoogleToken.current = (token) =>
-      void finish("google", Promise.resolve(token));
+      void finish(signInWithProvider("google", token));
   });
 
   function pickMockAccount(account: GoogleAccount | null) {
     setMockOpen(false);
     void finish(
-      "google",
-      Promise.resolve({ id_token: MOCK_ID_TOKEN }),
+      signInWithProvider("google", { id_token: MOCK_ID_TOKEN }),
       account,
     );
   }

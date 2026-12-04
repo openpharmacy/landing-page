@@ -26,7 +26,6 @@ export default async function VerifyEmailPage({
     <AuthSplit
       hero={<AuthPhotoHero />}
       backHref={withNext("/sign-up/email", next)}
-      backLabel="Back"
       mobileMinHeight="min-h-[565px]"
     >
       <VerifyEmailForm email={session.profile.email} next={next} />

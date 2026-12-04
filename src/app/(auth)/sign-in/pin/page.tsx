@@ -24,7 +24,6 @@ export default async function PinSignInPage({
     <AuthSplit
       hero={<AuthPhotoHero />}
       backHref={withNext("/sign-in/quick", next)}
-      backLabel="Back"
       showMobileBack={false}
       mobileBare
     >

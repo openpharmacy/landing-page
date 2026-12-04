@@ -7,7 +7,7 @@ import { safeNextPath, withNext } from "@/features/auth/model/next-path";
 import { quickLoginUser } from "@/features/auth/server/quick-login-user";
 
 export const metadata: Metadata = {
-  title: "Sign in with email · Open Pharmacy",
+  title: "Sign in with Email · Open Pharmacy",
 };
 
 export default async function SignInEmailPage({
@@ -20,13 +20,7 @@ export default async function SignInEmailPage({
   const lastUser = params.account === "last" ? await quickLoginUser() : null;
 
   return (
-    <AuthSplit
-      hero={<AuthPhotoHero />}
-      backLabel="Back"
-      mobileBackLabel="Back to home"
-      backHref={withNext("/sign-in", next)}
-      mobileBackHref="/"
-    >
+    <AuthSplit hero={<AuthPhotoHero />} backHref={withNext("/sign-in", next)}>
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           <h1 className="text-h4-24 text-secondary-900 lg:text-display-32">

@@ -30,26 +30,17 @@ const ICON = {
 
 const MENU_HEIGHT = 388;
 
-const QR_SELECTOR = '[role="img"][aria-label="Digital prescription QR code"]';
-
-function scrollToQr() {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.querySelector(QR_SELECTOR)?.scrollIntoView({
-    behavior: reduce ? "auto" : "smooth",
-    block: "center",
-  });
-}
-
 export function ScriptActionsMenu({
   triggerClassName,
   dark = false,
   tokenOnly = false,
+  canShowQr = false,
   hidden,
   archived,
   canHide,
   canDelete,
   scheduleHref,
-  onViewQr = scrollToQr,
+  onViewQr,
   onSetHidden,
   onSetArchived,
   onShare,
@@ -58,12 +49,13 @@ export function ScriptActionsMenu({
   triggerClassName: string;
   dark?: boolean;
   tokenOnly?: boolean;
+  canShowQr?: boolean;
   hidden: boolean;
   archived: boolean;
   canHide: boolean;
   canDelete: boolean;
   scheduleHref: string;
-  onViewQr?: () => void;
+  onViewQr: () => void;
   onSetHidden: (hidden: boolean) => void;
   onSetArchived: (archived: boolean) => void;
   onShare: () => void;
@@ -90,9 +82,6 @@ export function ScriptActionsMenu({
     setOpen((value) => !value);
   }
 
-  const notFromAsl = canHide
-    ? undefined
-    : "Only scripts from your Active Script List can be hidden.";
   const items: (MenuAction | false)[] = [
     showHidden &&
       !tokenOnly && {
@@ -100,31 +89,30 @@ export function ScriptActionsMenu({
         icon: ICON.schedule,
         href: scheduleHref,
       },
-    !tokenOnly && {
+    canShowQr && {
       label: "View QR-Code",
       icon: ICON.qr,
       iconClassName: "h-[21px] w-[24.33px]",
       onSelect: onViewQr,
     },
-    hidden
-      ? {
-          label: "Unhide",
-          icon: ICON.show,
-          onSelect: () => onSetHidden(false),
-          unavailable: notFromAsl,
-        }
-      : {
-          label: "Hide",
-          icon: ICON.hide,
-          onSelect: () => onSetHidden(true),
-          unavailable: notFromAsl,
-        },
+    canHide &&
+      (hidden
+        ? {
+            label: "Unhide",
+            icon: ICON.show,
+            onSelect: () => onSetHidden(false),
+          }
+        : {
+            label: "Hide",
+            icon: ICON.hide,
+            onSelect: () => onSetHidden(true),
+          }),
     {
       label: archived ? "Unarchive" : "Archive",
       icon: ICON.archive,
       onSelect: () => onSetArchived(!archived),
     },
-    !tokenOnly && { label: "Share", icon: ICON.share, onSelect: onShare },
+    canShowQr && { label: "Share", icon: ICON.share, onSelect: onShare },
   ];
   const remove: MenuAction = {
     label: "Delete",

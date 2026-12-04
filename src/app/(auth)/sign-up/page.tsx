@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { googleClientSecret } from "@/config/server-env";
 import { AuthPhotoHero } from "@/features/auth/components/auth-photo-hero";
 import { AuthSplit } from "@/features/auth/components/auth-split";
 import { SignUpOptions } from "@/features/auth/components/sign-up-options";
@@ -20,7 +21,7 @@ export default async function SignUpPage({
       top="chooser"
       mobileMinHeight="min-h-[600px]"
     >
-      <SignUpOptions next={next} />
+      <SignUpOptions next={next} googleCode={googleClientSecret() !== null} />
     </AuthSplit>
   );
 }

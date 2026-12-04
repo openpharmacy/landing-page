@@ -15,6 +15,9 @@ vi.mock("../hooks/use-auth-actions", () => ({
   useAuthActions: () => actions,
 }));
 
+const home = vi.hoisted(() => ({ scrollHomeToTop: vi.fn() }));
+vi.mock("../model/home", () => home);
+
 vi.stubGlobal("ResizeObserver", function ResizeObserver() {
   return { observe() {}, unobserve() {}, disconnect() {} };
 });
@@ -141,13 +144,15 @@ describe("SignInForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Log In" }));
   }
 
-  it("goes to ?next= after signing in", async () => {
+  it("goes Home after signing in, even with ?next=", async () => {
     actions.signIn.mockResolvedValue({ id: "u-1", email: "ann@b.com" });
-    render(<SignInForm next="/account" />);
+    render(<SignInForm next="/account/privacy" />);
     type("#email", "ann@b.com");
     type("#password", "secret12");
     fireEvent.click(screen.getByRole("button", { name: "Log In" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/home"));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(home.scrollHomeToTop).toHaveBeenCalled();
   });
 
   it("goes to Home without ?next=", async () => {

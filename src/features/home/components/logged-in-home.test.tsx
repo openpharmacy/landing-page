@@ -8,6 +8,21 @@ import type { Schedule } from "@/features/scheduler/model/schedule";
 const user = { firstName: "Ann", lastName: "Lee" };
 const withScripts: HomeData = { added: 2, expiringSoon: 0, refills: [] };
 const newUser: HomeData = { added: 0, expiringSoon: 0, refills: [] };
+const withRefill: HomeData = {
+  added: 1,
+  expiringSoon: 0,
+  refills: [
+    {
+      id: "2MX8TC4NR6KQ19VB53",
+      name: "Metformin 500mg",
+      form: "500mg tablet",
+      synced: false,
+      patient: "Ann Lee",
+      patientInitials: "AL",
+      patientClass: "bg-info-500",
+    },
+  ],
+};
 
 const panadol: Schedule = {
   id: "p",
@@ -48,6 +63,11 @@ async function show(ui: ReactNode) {
 
 const subtitle = () =>
   screen.getByText("Medication Schedule").nextElementSibling?.textContent;
+
+const scriptsCardLines = () =>
+  Array.from(
+    screen.getByText("Scripts").closest("a")!.querySelectorAll("span"),
+  ).map((span) => span.textContent);
 
 beforeEach(() => {
   localStorage.clear();
@@ -124,30 +144,68 @@ describe("Home's scripts", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Something went wrong.",
     );
-    expect(screen.queryByText("No scripts added")).toBeNull();
-    expect(screen.queryByText("No refills yet")).toBeNull();
-    expect(screen.queryByText(/once you add prescriptions/)).toBeNull();
+    expect(screen.queryByText("No scripts yet")).toBeNull();
+    expect(screen.queryByText("Tap to add your first prescription")).toBeNull();
+    expect(screen.queryByText("Medications ready for a repeat")).toBeNull();
+    expect(screen.queryByText("No repeats yet")).toBeNull();
   });
 
   it("does not ask a user with inactive scripts to add some", async () => {
     const { LoggedInHome } = await load(false);
     await show(<LoggedInHome user={user} home={withScripts} />);
-    expect(screen.getByText("No refills yet")).toBeInTheDocument();
+    expect(scriptsCardLines()).toEqual([
+      "Scripts",
+      "2 added",
+      "0 expiring soon",
+    ]);
     expect(
-      screen.getByText("Active prescriptions you can refill will appear here."),
+      screen.getByRole("heading", { name: "Medications ready for a repeat" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/once you add prescriptions/)).toBeNull();
-  });
-
-  it("keeps the drawn empty state for a new user", async () => {
-    const { LoggedInHome } = await load(false);
-    await show(<LoggedInHome user={user} home={newUser} />);
-    expect(screen.getByText("No scripts added")).toBeInTheDocument();
+    expect(screen.getByText("No repeats yet")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "once you add prescriptions, refill options will appear hear.",
+        "Active prescriptions you can get again will appear here.",
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Add a script to see/)).toBeNull();
+    expect(screen.queryAllByText(/refill/i)).toHaveLength(0);
+  });
+
+  it("titles the active scripts for repeats", async () => {
+    const { LoggedInHome } = await load(false);
+    await show(<LoggedInHome user={user} home={withRefill} />);
+    expect(
+      screen.getByRole("heading", { name: "Medications ready for a repeat" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Metformin 500mg").closest("a")).toHaveAttribute(
+      "href",
+      "/scripts/detail?id=2MX8TC4NR6KQ19VB53",
+    );
+    expect(screen.queryByText("No repeats yet")).toBeNull();
+    expect(screen.queryAllByText(/refill/i)).toHaveLength(0);
+  });
+
+  it("shows the new-user empty state", async () => {
+    const { LoggedInHome } = await load(false);
+    await show(<LoggedInHome user={user} home={newUser} />);
+    expect(scriptsCardLines()).toEqual([
+      "Scripts",
+      "No scripts yet",
+      "Tap to add your first prescription",
+    ]);
+    expect(screen.getByText("Scripts").closest("a")).toHaveAttribute(
+      "href",
+      "/scripts",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Medications ready for a repeat" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("No repeats yet")).toBeInTheDocument();
+    expect(
+      screen.getByText("Add a script to see medications you can get again."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No scripts added")).toBeNull();
+    expect(screen.queryAllByText(/refill/i)).toHaveLength(0);
   });
 
   it("shows the page at once when the hidden screens are off", async () => {

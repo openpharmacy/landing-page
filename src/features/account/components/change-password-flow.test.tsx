@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { RouterContext } from "next/dist/shared/lib/router-context.shared-runtime";
+import type { NextRouter } from "next/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HiddenScreensProvider } from "@/providers/hidden-screens";
@@ -59,6 +61,36 @@ describe("ChangePasswordFlow", () => {
     expect(
       screen.getByRole("link", { name: "Forgot Password?" }),
     ).toHaveAttribute("href", "/forgot-password");
+  });
+
+  it("goes Back to the screen it was opened from", async () => {
+    const traverseTo = vi.fn(() => ({
+      committed: Promise.resolve(),
+      finished: Promise.resolve(),
+    }));
+    const entries = ["/account", "/account/settings/password"].map(
+      (path, index) => ({
+        url: `http://localhost${path}`,
+        index,
+        key: `key-${index}`,
+      }),
+    );
+    vi.stubGlobal("navigation", {
+      entries: () => entries,
+      currentEntry: entries[1],
+      traverseTo,
+    });
+    const router = { push: vi.fn(), prefetch: vi.fn(() => Promise.resolve()) };
+    render(
+      <RouterContext.Provider value={router as unknown as NextRouter}>
+        <HiddenScreensProvider value={false}>
+          <ChangePasswordFlow />
+        </HiddenScreensProvider>
+      </RouterContext.Provider>,
+    );
+    await userEvent.setup().click(screen.getByRole("link", { name: "Back" }));
+    expect(traverseTo).toHaveBeenCalledWith("key-0");
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("sends the three fields, then shows the success step", async () => {

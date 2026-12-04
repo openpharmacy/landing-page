@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { GoBackLink } from "@/components/navigation/go-back-link";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +15,7 @@ export function BackCircle({
   className?: string;
 }) {
   return (
-    <Link
+    <GoBackLink
       href={href}
       aria-label={label}
       className={cn(
@@ -26,6 +25,6 @@ export function BackCircle({
       )}
     >
       <Icon src="/icons/scripts/detail/back.svg" size={24} />
-    </Link>
+    </GoBackLink>
   );
 }

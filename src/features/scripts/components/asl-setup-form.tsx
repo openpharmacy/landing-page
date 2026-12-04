@@ -1,14 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink } from "lucide-react";
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,16 +26,6 @@ function formatDob(input: string): string {
   return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }
 
-const schema = aslSetupSchema.extend({
-  permission: z
-    .boolean()
-    .refine(
-      (value) => value,
-      "Tick the box to give permission before you continue",
-    ),
-});
-type AslSetupInput = z.infer<typeof schema>;
-
 export function AslSetupForm({
   onContinue,
 }: {
@@ -52,18 +38,17 @@ export function AslSetupForm({
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<AslSetupInput>({
-    resolver: zodResolver(schema),
+  } = useForm<AslSetup>({
+    resolver: zodResolver(aslSetupSchema),
     defaultValues: {
       firstName: "",
       lastName: "",
       dob: "",
       activationCode: "",
-      permission: false,
     },
   });
 
-  async function submit(values: AslSetupInput) {
+  async function submit(values: AslSetup) {
     const error = await onContinue(values);
     if (error) setError("activationCode", { message: error });
   }
@@ -122,48 +107,11 @@ export function AslSetupForm({
       >
         <Input
           id="asl-activation-code"
-          placeholder="e.g., ASL-1234-5678"
+          placeholder="e.g., 123-ABCD"
           aria-invalid={Boolean(errors.activationCode)}
           {...register("activationCode")}
         />
       </Field>
-
-      <div className="flex flex-col gap-1">
-        <div className="flex gap-2">
-          <Controller
-            control={control}
-            name="permission"
-            render={({ field }) => (
-              <Checkbox
-                id="asl-permission"
-                checked={field.value}
-                onCheckedChange={(checked) => field.onChange(checked === true)}
-                className="mt-1 data-[state=checked]:border-primary-500 data-[state=checked]:bg-primary-500"
-              />
-            )}
-          />
-          <div className="flex flex-col gap-1 py-0.5">
-            <Label
-              htmlFor="asl-permission"
-              className="text-body-14 text-secondary-700"
-            >
-              I give permission for OpenPharmacy to access my Active Script List
-            </Label>
-            <Link
-              href="/help/prescriptions-scripts/prescription-privacy-and-security"
-              className="inline-flex w-fit items-center gap-1 text-caption-12 text-info-500 hover:underline"
-            >
-              Learn more about privacy and data usage
-              <ExternalLink className="size-3" />
-            </Link>
-          </div>
-        </div>
-        {errors.permission && (
-          <p className="text-body-14 text-error-500">
-            {errors.permission.message}
-          </p>
-        )}
-      </div>
 
       <Button
         type="submit"

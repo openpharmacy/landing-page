@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { GoBackLink } from "@/components/navigation/go-back-link";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Label } from "@/components/ui/label";
@@ -72,10 +73,10 @@ const arrow = <Icon src="/icons/account/arrow-left.svg" size={20} />;
 function Back({ href, onClick }: { href?: string; onClick?: () => void }) {
   const className = cn(backClass, "inline-flex");
   return href ? (
-    <Link href={href} className={className}>
+    <GoBackLink href={href} className={className}>
       {arrow}
       Back
-    </Link>
+    </GoBackLink>
   ) : (
     <button type="button" onClick={onClick} className={className}>
       {arrow}

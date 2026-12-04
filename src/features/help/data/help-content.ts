@@ -121,7 +121,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     excerpt: "Connect your Medicare Active Script List to OpenPharmacy",
     category: "prescriptions-scripts",
     keywords: ["activation code", "mysl"],
-    updated: "2026-11-06",
+    updated: "2026-12-03",
     intro:
       "Your Active Script List (ASL) is the national list of your current eScripts and repeats. Once it is connected, OpenPharmacy adds those scripts to My Scripts for you, so you don’t need to type their tokens.",
     sections: [
@@ -142,7 +142,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "Go to Scripts and select Connect ASL Now (or the + button, then Connect ASL Now).",
           "Read what the ASL is and select Connect ASL Now.",
           "Enter your first name, last name and date of birth as they are on your ASL.",
-          "Enter your activation code and make sure the permission box is ticked.",
+          "Enter your activation code.",
           "Select Continue. Your ASL scripts appear in My Scripts.",
         ],
       },
@@ -226,7 +226,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     excerpt: "Request refills for your active prescriptions",
     category: "prescriptions-scripts",
     keywords: ["reorder", "repeat"],
-    updated: "2026-11-06",
+    updated: "2026-12-03",
     intro:
       "You can’t request a refill through OpenPharmacy on the web yet. Your next supply is dispensed at a pharmacy, from the same eScript.",
     sections: [
@@ -240,7 +240,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
       {
         title: "Which scripts can be refilled",
-        lead: "Home lists your active scripts under Medications to refill, soonest expiry first. A script with no supplies left, or one that has expired, needs a new prescription from your doctor.",
+        lead: "Home lists your active scripts under Medications ready for a repeat, soonest expiry first. A script with no supplies left, or one that has expired, needs a new prescription from your doctor.",
       },
     ],
   },
@@ -279,7 +279,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     excerpt: "How we protect your prescription information",
     category: "prescriptions-scripts",
     keywords: ["data", "permission"],
-    updated: "2026-11-06",
+    updated: "2026-12-03",
     intro:
       "OpenPharmacy shows your scripts only after you log in to your account.",
     sections: [
@@ -294,7 +294,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       {
         title: "Your Active Script List",
         items: [
-          "OpenPharmacy reads your ASL only after you give permission and enter your activation code.",
+          "OpenPharmacy reads your ASL only after you enter your activation code.",
           "You can hide an ASL script from healthcare providers from its menu.",
         ],
       },

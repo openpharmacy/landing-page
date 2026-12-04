@@ -68,12 +68,7 @@ export function ComplianceReports({
         bottomSpace(tab, range),
       )}
     >
-      <PageTitleRow
-        title="Compliance"
-        backHref="/home"
-        backLabel="Back to home"
-        className="h-14"
-      >
+      <PageTitleRow title="Compliance" backHref="/home" className="h-14">
         <SegmentedControl
           label="Period"
           options={rangeOptions}

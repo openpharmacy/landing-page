@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import { isMockingEnabled } from "@/config/env";
 
 import { useAuthActions } from "../hooks/use-auth-actions";
+import { scrollHomeToTop } from "../model/home";
 import { LAST_USER_SIGN_IN, withNext } from "../model/next-path";
 import { PinPad } from "./pin-pad";
 
@@ -32,8 +33,9 @@ export function PinSignIn({
       setAttempt((n) => n + 1);
       return;
     }
-    router.push(next ?? "/home");
+    router.push("/home");
     router.refresh();
+    scrollHomeToTop();
   }, [email, next, router, signInWithDevice]);
 
   return (

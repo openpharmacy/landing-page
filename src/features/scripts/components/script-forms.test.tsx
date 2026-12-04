@@ -22,7 +22,10 @@ import { ScriptDetail } from "./script-detail";
 const refresh = vi.fn();
 const prefetch = vi.fn();
 const router = { push: vi.fn(), refresh, prefetch };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const fetchMock = vi.fn();
 const answer = (status: number, body: unknown) =>
@@ -43,9 +46,6 @@ beforeEach(() => {
   prefetch.mockClear();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
-  vi.stubGlobal("ResizeObserver", function ResizeObserver() {
-    return { observe() {}, unobserve() {}, disconnect() {} };
-  });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -221,6 +221,31 @@ describe("personal notes", () => {
   });
 });
 
+describe("the script page", () => {
+  it("has one Back, with My Scripts when there is no screen to go back to", () => {
+    render(
+      <ScriptDetail
+        script={{
+          kind: "token",
+          id: "0123456789abcdef",
+          token: "21KR32J3Y51XKM1XK7",
+          status: "active",
+          secure: false,
+          addedOn: "2026-11-06",
+          hidden: false,
+          canHide: false,
+          canDelete: true,
+          patient: "Ann Lee",
+        }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
+      "href",
+      "/scripts",
+    );
+  });
+});
+
 describe("the ASL setup form", () => {
   const fill = () => {
     const onContinue = vi.fn<(values: AslSetup) => Promise<string | null>>(
@@ -238,28 +263,32 @@ describe("the ASL setup form", () => {
   const submit = () =>
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
-  it("starts with the permission unticked and asks for it on Continue", async () => {
+  it("continues with the four fields, without a permission box", async () => {
     const onContinue = fill();
-    const permission = screen.getByRole("checkbox", {
-      name: /I give permission/,
-    });
-    expect(permission).not.toBeChecked();
-    submit();
-    expect(
-      await screen.findByText(
-        "Tick the box to give permission before you continue",
-      ),
-    ).toBeInTheDocument();
-    expect(onContinue).not.toHaveBeenCalled();
-
-    fireEvent.click(permission);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByLabelText("Activation Code")).toHaveAttribute(
+      "placeholder",
+      "e.g., 123-ABCD",
+    );
     submit();
     await waitFor(() => expect(onContinue).toHaveBeenCalled());
-    expect(onContinue.mock.calls[0][0]).toMatchObject({
+    expect(onContinue.mock.calls[0][0]).toEqual({
+      firstName: "Grace",
+      lastName: "Walker",
       dob: "28/02/1991",
       activationCode: "AB12-C3D",
-      permission: true,
     });
+  });
+
+  it("asks for every field before it continues", async () => {
+    const onContinue = vi.fn(async () => null);
+    render(<AslSetupForm onContinue={onContinue} />);
+    submit();
+    expect(
+      await screen.findByText("Activation code is required"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("First name is required")).toBeInTheDocument();
+    expect(onContinue).not.toHaveBeenCalled();
   });
 
   it("turns a pasted or autofilled ISO date into DD/MM/YYYY", () => {
@@ -277,16 +306,13 @@ describe("the ASL setup form", () => {
     expect(dob).toHaveValue("28/02/1991");
   });
 
-  it("links the privacy note and explains the activation code", () => {
+  it("explains the activation code", () => {
     fill();
     expect(
-      screen.getByRole("link", {
+      screen.queryByRole("link", {
         name: "Learn more about privacy and data usage",
       }),
-    ).toHaveAttribute(
-      "href",
-      "/help/prescriptions-scripts/prescription-privacy-and-security",
-    );
+    ).toBeNull();
     fireEvent.click(
       screen.getByRole("button", { name: "I don't have my activation code" }),
     );

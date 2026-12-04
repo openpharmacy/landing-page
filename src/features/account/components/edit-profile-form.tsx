@@ -31,9 +31,16 @@ type DialogErrors = { password?: string; form?: string };
 const PATH = "/account/profile";
 const VERIFY_NEW_EMAIL = `/account/verify-email?next=${encodeURIComponent(PATH)}&sent=1`;
 const emailSchema = z.string().email().max(255);
+const PROVIDER = { google: "Google", apple: "Apple" };
 const SOON = "disabled:opacity-100";
 
-export function EditProfileForm({ user }: { user: SessionUser }) {
+export function EditProfileForm({
+  user,
+  signedInWith = null,
+}: {
+  user: SessionUser;
+  signedInWith?: "google" | "apple" | null;
+}) {
   const router = useRouter();
   const [firstName, setFirstName] = useState(user.firstName);
   const [lastName, setLastName] = useState(user.lastName);
@@ -46,6 +53,7 @@ export function EditProfileForm({ user }: { user: SessionUser }) {
 
   const newEmail = email.trim();
   const emailChanged =
+    !signedInWith &&
     newEmail.toLowerCase() !== (user.email ?? "").trim().toLowerCase();
 
   function signInAgain() {
@@ -158,12 +166,19 @@ export function EditProfileForm({ user }: { user: SessionUser }) {
                 placeholder="Enter email"
                 autoComplete="email"
                 value={email}
+                disabled={Boolean(signedInWith)}
+                aria-describedby={signedInWith ? "email-hint" : undefined}
                 aria-invalid={Boolean(errors.email)}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setErrors((prev) => ({ ...prev, email: undefined }));
                 }}
               />
+              {signedInWith && (
+                <p id="email-hint" className="text-caption-12 text-text-muted">
+                  Signed in with {PROVIDER[signedInWith]}
+                </p>
+              )}
             </Field>
 
             <Field id="phone" label="Phone Number">

@@ -45,7 +45,7 @@ export default async function ScriptDetailPage({
       script={script}
       archived={archived}
       details={toScriptDetails(api)}
-      qr={qrCode(api.prescription_dspid)}
+      qr={script.canShowQr ? qrCode(api.prescription_dspid) : undefined}
     />
   );
 }

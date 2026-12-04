@@ -36,13 +36,13 @@ export function ModalShell({
         type="button"
         aria-label="Close"
         disabled={closeDisabled}
-        className="absolute inset-0 cursor-default bg-[#131921]/95 lg:bg-black/60"
+        className="absolute inset-0 cursor-default bg-[#131921]/95 motion-safe:animate-page-fade lg:bg-black/60"
         onClick={(event) => {
           if (event.detail <= 1) onClose();
         }}
       />
 
-      <div className="relative flex w-full max-w-[448px] -translate-y-[18px] flex-col gap-6 rounded-card bg-white px-6 pt-10 pb-9 lg:-translate-y-[66px] lg:pt-12">
+      <div className="relative flex w-full max-w-[448px] -translate-y-[18px] flex-col gap-6 rounded-card bg-white px-6 pt-10 pb-9 motion-safe:animate-dialog-in lg:-translate-y-[66px] lg:pt-12">
         <button
           type="button"
           onClick={onClose}

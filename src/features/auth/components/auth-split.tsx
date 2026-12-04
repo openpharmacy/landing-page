@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Footer } from "@/components/layout/footer";
+import { GoBackLink } from "@/components/navigation/go-back-link";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
@@ -15,9 +16,6 @@ export function AuthSplit({
   hero,
   children,
   backHref = "/",
-  backLabel = "Back to home",
-  mobileBackLabel,
-  mobileBackHref,
   showBack = true,
   showMobileBack,
   top = "form",
@@ -27,9 +25,6 @@ export function AuthSplit({
   hero: ReactNode;
   children: ReactNode;
   backHref?: string;
-  backLabel?: string;
-  mobileBackLabel?: string;
-  mobileBackHref?: string;
   showBack?: boolean;
   showMobileBack?: boolean;
   top?: keyof typeof DESKTOP_TOP;
@@ -37,8 +32,6 @@ export function AuthSplit({
   mobileBare?: boolean;
 }) {
   const mobileBack = showMobileBack ?? showBack;
-  const backClass =
-    "w-fit items-center gap-2 text-body-16 text-text-muted transition-colors hover:text-info-500";
   return (
     <div
       className={cn(
@@ -69,48 +62,18 @@ export function AuthSplit({
           )}
         >
           <div className="mx-auto flex w-full max-w-[480px] flex-col gap-8">
-            {mobileBackHref && mobileBackHref !== backHref ? (
-              <>
-                {mobileBack && (
-                  <Link
-                    href={mobileBackHref}
-                    className={cn(backClass, "inline-flex lg:hidden")}
-                  >
-                    <ArrowLeft className="size-5" />
-                    {mobileBackLabel ?? backLabel}
-                  </Link>
+            {(showBack || mobileBack) && (
+              <GoBackLink
+                href={backHref}
+                className={cn(
+                  "w-fit items-center gap-2 text-body-16 text-text-muted transition-colors hover:text-info-500",
+                  mobileBack ? "inline-flex" : "hidden",
+                  showBack ? "lg:inline-flex" : "lg:hidden",
                 )}
-                {showBack && (
-                  <Link
-                    href={backHref}
-                    className={cn(backClass, "hidden lg:inline-flex")}
-                  >
-                    <ArrowLeft className="size-5" />
-                    {backLabel}
-                  </Link>
-                )}
-              </>
-            ) : (
-              (showBack || mobileBack) && (
-                <Link
-                  href={backHref}
-                  className={cn(
-                    backClass,
-                    mobileBack ? "inline-flex" : "hidden",
-                    showBack ? "lg:inline-flex" : "lg:hidden",
-                  )}
-                >
-                  <ArrowLeft className="size-5" />
-                  {mobileBackLabel ? (
-                    <>
-                      <span className="lg:hidden">{mobileBackLabel}</span>
-                      <span className="hidden lg:inline">{backLabel}</span>
-                    </>
-                  ) : (
-                    backLabel
-                  )}
-                </Link>
-              )
+              >
+                <ArrowLeft className="size-5" />
+                Back
+              </GoBackLink>
             )}
             {children}
           </div>

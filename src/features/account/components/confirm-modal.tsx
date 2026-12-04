@@ -21,7 +21,7 @@ export function ConfirmModal({
 }) {
   return (
     <ModalShell
-      label={title.replace(/\s*\n\s*/g, " ")}
+      label={title.replace(/\s+/g, " ")}
       onClose={onClose}
       closeDisabled={busy}
     >
@@ -36,7 +36,9 @@ export function ConfirmModal({
           size="lg"
           className="w-full"
           disabled={busy}
-          onClick={onConfirm}
+          onClick={(event) => {
+            if (event.detail <= 1) onConfirm();
+          }}
         >
           {confirmLabel}
         </Button>

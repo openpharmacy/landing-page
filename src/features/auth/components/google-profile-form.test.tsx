@@ -83,9 +83,10 @@ describe("GoogleProfileForm", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/sign-up/pin"));
   });
 
-  it("goes to ?next= once the name is saved", async () => {
-    submit(true, "/scripts");
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/scripts"));
+  it("goes on through sign-up even when the sign-in came with ?next=", async () => {
+    submit(false, "/scripts");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/sign-up/done"));
+    expect(push).not.toHaveBeenCalledWith("/scripts");
   });
 
   it("sends the user to sign in when the session has ended", async () => {

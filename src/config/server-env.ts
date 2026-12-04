@@ -26,3 +26,7 @@ export function idleTimeoutMinutes() {
   const minutes = Number(process.env.OP_IDLE_TIMEOUT_MINUTES);
   return Number.isInteger(minutes) && minutes > 0 ? minutes : 15;
 }
+
+export function googleClientSecret(): string | null {
+  return process.env.GOOGLE_CLIENT_SECRET || null;
+}

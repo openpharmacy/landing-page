@@ -12,7 +12,10 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ redirect: h.redirect }));
-vi.mock("@/lib/auth/session", () => ({ getSession: h.getSession }));
+vi.mock("@/lib/auth/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/session")>()),
+  getSession: h.getSession,
+}));
 vi.mock("@/lib/api/op/identity", () => ({
   getUserDetails: h.getUserDetails,
 }));
@@ -21,6 +24,7 @@ import EditProfilePage from "./page";
 
 type FormProps = {
   user: { firstName: string; lastName: string; email: string };
+  signedInWith: string | null;
 };
 
 const SESSION = {
@@ -76,6 +80,28 @@ describe("Edit Profile page", () => {
     await expect(EditProfilePage()).rejects.toThrow(
       "redirect:/api/auth/expired?next=/account/profile",
     );
+  });
+
+  it("says when the session signed in with Google or Apple", async () => {
+    h.getUserDetails.mockResolvedValue({
+      first_name: "Ann",
+      last_name: "Lee",
+      email: "a@b.com",
+    });
+    for (const method of ["google", "apple"]) {
+      h.getSession.mockResolvedValue({
+        ...SESSION,
+        profile: { ...SESSION.profile, method },
+      });
+      expect((await props()).signedInWith).toBe(method);
+    }
+    for (const method of ["email", undefined]) {
+      h.getSession.mockResolvedValue({
+        ...SESSION,
+        profile: { ...SESSION.profile, method },
+      });
+      expect((await props()).signedInWith).toBeNull();
+    }
   });
 
   it("sends guests to sign in", async () => {

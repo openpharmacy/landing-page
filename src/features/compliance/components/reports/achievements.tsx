@@ -16,7 +16,6 @@ export function AchievementsList() {
       <PageTitleRow
         title="Achievements"
         backHref="/compliance"
-        backLabel="Back to Compliance"
         className="h-10"
       />
       <div

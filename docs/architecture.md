@@ -55,6 +55,10 @@ clears all but `op_device` and `op_last_user`; deleting or deactivating the
 account also clears `op_last_user`. Sign-up, Google/Apple and a sign-in on
 the phone layout (it has no Remember me box) keep 30 days.
 
+Every sign-in, and the "Log In" at the end of sign-up, opens Home. The
+`?next=` that the proxy and the pages add on the way to sign-in is not
+followed afterwards.
+
 `src/proxy.ts` runs before every page and route. It:
 
 - refuses POST/PUT/DELETE to `/api/*` from other sites (`Sec-Fetch-Site`, `Origin`);
@@ -100,12 +104,28 @@ activity, "Remember me" included: Remember me only keeps the quick login's
   proxy, as above. The sign-in, sign-up and reset pages just open; an API
   route answers as for a guest (401 with `signIn: true`).
 
+## Google sign-in
+
+With `GOOGLE_CLIENT_SECRET` set, the choosers draw Google like Apple and
+Email. A click opens Google's authorization-code popup (Google Identity
+Services `initCodeClient`, opened inside the click so popup blockers allow
+it). `POST /api/auth/google/code` exchanges the code with Google (redirect
+URI `postmessage`) for the ID token and signs in exactly as
+`/api/auth/google` does; that token has no nonce, which the API does not
+require. Without the secret the pages show Google's own button, which gives
+the ID token directly. The code and the tokens are never logged.
+
 ## Scripts and the ASL
 
 `src/lib/api/op/scripts.ts` reads `/user/v1/escripts/` once per request and
 maps it for the pages (`features/scripts/model`). A script page is opened by
 an opaque id (the first 16 hex characters of the SHA-256 of the token), so
 tokens never appear in URLs. The QR code is drawn on the server as SVG.
+
+Only an active eScript (`etp_tag` true) shows its QR code, View QR-Code and
+Share (the ADHA rule); a paper prescription never does, and the page keeps
+its token as text. View QR-Code on My Scripts opens the script's page with
+`?qr=1`, which opens the QR popup and is then dropped from the address.
 
 ASL calls need a MySL token from `/government/v1/token-exchange`. It is kept
 in `op_mysl` until 2 minutes before it expires. If MySL refuses it, a new one
@@ -131,6 +151,32 @@ After the page loads, the browser asks `/api/app/version`, which sends
 every page is covered by "Update required" until it is reloaded. Any other
 failure counts as supported. Answers are cached for 10 minutes (60 s after a
 failure).
+
+## Back
+
+Every on-screen Back is a `GoBackLink` (`src/components/navigation`). A
+click goes where the browser's Back goes: the screen before this one in this
+tab, shown from the client cache at its scroll position (`goBack`,
+`src/lib/navigation/go-back.ts`, through the Navigation API). It skips
+entries of the same screen (`router.push` plus `router.refresh` can leave
+two). A double click or double tap goes back once: the entry is reached by
+key, and since the screen it returns to shows at once, the rest of the
+double click, or a second tap on the same spot within half a second, is
+dropped. It never leaves the site, and never steps from a signed-in page
+(Home, Account, My Scripts, Scheduler, Compliance) back to a sign-in,
+sign-up or Forgot password page, or the other way: the user signed in or out
+in between.
+
+When it cannot go back (the tab's first page, as from a new tab, a bookmark
+or an email; a browser without the Navigation API: Safari before 26.2,
+Firefox before 147), the link opens its `href`, the screen's parent: an
+article's category, My Scripts, the account hub, the landing page from the
+choosers. With the Navigation API the parent replaces the screen, so the next
+Back goes on up (category, then Help Center) instead of back to it. A middle
+click or a new tab opens the same `href`.
+
+Steps inside one page (Forgot password, Connect ASL, Change Password's PIN)
+are buttons that go one step back.
 
 ## Mock mode
 
@@ -187,5 +233,7 @@ refill cards come from the API.
   the client cache (`staleTimes` in `next.config.ts`); `router.refresh()`
   empties it, so every change, sign-in, sign-up and sign-out calls it.
 - Every value from the design lives in `src/app/globals.css`.
+- On phones, text wraps and cards fit the screen, even where the design's
+  phone frame lets them run off it or cuts a line with an ellipsis.
 - Tests sit next to the code (`*.test.ts(x)`).
 - Conventional Commits in English (commitlint).

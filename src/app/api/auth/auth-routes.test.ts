@@ -86,6 +86,7 @@ describe("POST /api/auth/login", () => {
       name: "Ann",
       surname: "Lee",
       emailVerified: false,
+      method: "email",
     });
   });
 
@@ -220,6 +221,7 @@ describe("POST /api/auth/register", () => {
       false,
     );
     expect(h.store.get("op_remember")).toBe("1");
+    expect(JSON.parse(h.store.get("op_user") ?? "{}").method).toBe("email");
   });
 
   it("signs up with a pasted email trimmed", async () => {

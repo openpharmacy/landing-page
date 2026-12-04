@@ -127,6 +127,41 @@ describe("EditProfileForm", () => {
   });
 });
 
+describe("EditProfileForm: after a Google or Apple sign-in", () => {
+  it("shows the email disabled, with how the user signed in", () => {
+    render(<EditProfileForm user={USER} signedInWith="google" />);
+    const email = screen.getByLabelText("Email");
+    expect(email).toHaveValue("a@b.com");
+    expect(email).toBeDisabled();
+    expect(email).toHaveAccessibleDescription("Signed in with Google");
+  });
+
+  it("names Apple for an Apple sign-in", () => {
+    render(<EditProfileForm user={USER} signedInWith="apple" />);
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
+      "Signed in with Apple",
+    );
+  });
+
+  it("saves the names only, never the email", async () => {
+    fetchMock.mockReturnValue(answer(204));
+    const user = userEvent.setup();
+    render(<EditProfileForm user={USER} signedInWith="google" />);
+    await rename(user, "Eve", "Stone");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/account"));
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/account/profile");
+  });
+
+  it("leaves the email editable after an email sign-in", () => {
+    render(<EditProfileForm user={USER} />);
+    expect(screen.getByLabelText("Email")).toBeEnabled();
+    expect(screen.queryByText(/Signed in with/)).not.toBeInTheDocument();
+  });
+});
+
 describe("EditProfileForm: a new email", () => {
   const VERIFY = "/account/verify-email?next=%2Faccount%2Fprofile&sent=1";
 

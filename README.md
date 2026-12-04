@@ -30,6 +30,7 @@ pnpm dev                      # http://localhost:3000
 | `HIDDEN_SCREENS`                     | no     | `enabled` shows the screens that are built but hidden (see below). Leave it unset in production.                                                   |
 | `OP_IDLE_TIMEOUT_MINUTES`            | no     | Minutes without activity before a user is signed out, "Remember me" included. A whole number, default `15`.                                        |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`       | no     | Google OAuth web client id. Without it the Google button says sign-in is not available yet.                                                        |
+| `GOOGLE_CLIENT_SECRET`               | no     | The same Google client's secret. Server-only. With it the Google button looks like the others (see below).                                         |
 | `NEXT_PUBLIC_APPLE_SERVICES_ID`      | no     | Apple Services ID. Same as above for Apple.                                                                                                        |
 
 `NEXT_PUBLIC_*` values are built into the pages, so set them before
@@ -65,7 +66,11 @@ Any Node host works (Railway, Render, Vercel, a VM):
 - **Google:** create an OAuth client of type "Web application" in the API's
   Firebase / Google Cloud project. Add the site's origin (and
   `http://localhost:3000` for local tests) to "Authorised JavaScript origins".
-  Set its id as `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+  Set its id as `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and its secret as
+  `GOOGLE_CLIENT_SECRET`. With the secret, the Google button is the site's
+  own, drawn like Apple and Email, and opens Google's sign-in window; the
+  server exchanges the code Google returns for the ID token. Without it, the
+  page shows Google's own button, whose text and logo Google draws larger.
 - **Apple:** create a Services ID with Sign in with Apple enabled. Add the
   site's domain and `https://<domain>/sign-in` as a Return URL. Set it as
   `NEXT_PUBLIC_APPLE_SERVICES_ID`. Apple needs a real domain over HTTPS, not
@@ -74,7 +79,8 @@ Any Node host works (Railway, Render, Vercel, a VM):
 The site sends the provider's ID token to `/identity/v1/third_party_auth_login`.
 Apple gives the user's name beside the token on the first sign-in only, and the
 site passes it on. Google's names are inside its token: the site reads them
-only to prefill the name step of a new account, which saves them.
+only to prefill a form that saves them, the name step of a new account or
+Edit Profile while the API holds no name.
 
 ## Hidden screens
 

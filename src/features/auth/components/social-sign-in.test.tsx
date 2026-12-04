@@ -16,10 +16,16 @@ const push = vi.fn();
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 
-const actions = vi.hoisted(() => ({ signInWithProvider: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  signInWithProvider: vi.fn(),
+  signInWithGoogleCode: vi.fn(),
+}));
 vi.mock("../hooks/use-auth-actions", () => ({
   useAuthActions: () => actions,
 }));
+
+const home = vi.hoisted(() => ({ scrollHomeToTop: vi.fn() }));
+vi.mock("../model/home", () => home);
 
 const mode = vi.hoisted(() => ({ mock: false }));
 vi.mock("@/config/env", () => ({
@@ -30,6 +36,7 @@ vi.mock("@/config/env", () => ({
 
 const sdk = vi.hoisted(() => ({
   prepareGoogle: vi.fn(),
+  prepareGoogleCode: vi.fn(),
   prepareApple: vi.fn(),
 }));
 vi.mock("../api/provider-sdk", async (importOriginal) => ({
@@ -66,7 +73,9 @@ beforeEach(() => {
   push.mockClear();
   refresh.mockClear();
   actions.signInWithProvider.mockReset();
+  actions.signInWithGoogleCode.mockReset();
   sdk.prepareGoogle.mockReset();
+  sdk.prepareGoogleCode.mockReset();
   sdk.prepareApple.mockReset();
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -84,11 +93,21 @@ describe("mock mode", () => {
     render(<SignInOptions next="/scripts" />);
     click("Sign in with Google");
     fireEvent.click(screen.getByRole("button", { name: /cody\.b@gmail\.com/ }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/scripts"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/home"));
     expect(actions.signInWithProvider).toHaveBeenCalledWith("google", {
       id_token: expect.any(String),
     });
     expect(sdk.prepareGoogle).not.toHaveBeenCalled();
+  });
+
+  it("keeps the mock account chooser when the server has Google's secret", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "client-1");
+    render(<SignInOptions next={null} googleCode />);
+    click("Sign in with Google");
+    expect(
+      screen.getByRole("button", { name: /cody\.b@gmail\.com/ }),
+    ).toBeInTheDocument();
+    expect(sdk.prepareGoogleCode).not.toHaveBeenCalled();
   });
 
   it("continues sign-up to the name step with the picked account", async () => {
@@ -138,7 +157,7 @@ describe("real mode", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("shows Google's button in place of ours and goes to ?next= after its sign-in", async () => {
+  it("shows Google's button in place of ours and goes Home after its sign-in", async () => {
     vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "client-1");
     const google = fakeGoogle();
     actions.signInWithProvider.mockResolvedValue({
@@ -161,7 +180,7 @@ describe("real mode", () => {
     ).toBeInTheDocument();
 
     await google.signIn({ id_token: "google-token", nonce: "raw-nonce" });
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/home"));
     expect(actions.signInWithProvider).toHaveBeenCalledWith("google", {
       id_token: "google-token",
       nonce: "raw-nonce",
@@ -195,7 +214,7 @@ describe("real mode", () => {
     );
   });
 
-  it("signs an existing account in from sign-up and goes to ?next=", async () => {
+  it("signs an existing account in from sign-up and goes Home, not to ?next=", async () => {
     vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "client-1");
     const google = fakeGoogle();
     actions.signInWithProvider.mockResolvedValue({
@@ -210,7 +229,7 @@ describe("real mode", () => {
       expect.any(Function),
     );
     await google.signIn({ id_token: "t", nonce: "n" });
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/scripts"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/home"));
   });
 
   it("sends a new account from sign-up to the name step with ?next=", async () => {
@@ -302,6 +321,140 @@ describe("real mode", () => {
   });
 });
 
+describe("real mode, with Google's client secret on the server", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "client-1");
+  });
+
+  async function codePopup(request: () => Promise<string>) {
+    const client = { request: vi.fn(request) };
+    sdk.prepareGoogleCode.mockResolvedValue(client);
+    return client;
+  }
+
+  async function loaded() {
+    await waitFor(() => expect(sdk.prepareGoogleCode).toHaveBeenCalled());
+    await act(async () => {});
+  }
+
+  it("keeps our Google button and opens Google's popup inside the click", async () => {
+    const client = await codePopup(async () => "4/code-1");
+    actions.signInWithGoogleCode.mockResolvedValue({
+      user: { id: "u-1", email: "g@b.com" },
+      isNewUser: false,
+    });
+    render(<SignInOptions next="/account" googleCode />);
+    await loaded();
+    expect(sdk.prepareGoogleCode).toHaveBeenCalledWith("client-1");
+    expect(sdk.prepareGoogle).not.toHaveBeenCalled();
+
+    click("Sign in with Google");
+    expect(client.request).toHaveBeenCalledOnce();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/home"));
+    expect(home.scrollHomeToTop).toHaveBeenCalled();
+    expect(actions.signInWithGoogleCode).toHaveBeenCalledWith("4/code-1");
+    expect(actions.signInWithProvider).not.toHaveBeenCalled();
+  });
+
+  it("sends a new account from sign-up to the name step", async () => {
+    await codePopup(async () => "4/code-1");
+    actions.signInWithGoogleCode.mockResolvedValue({
+      user: { id: "u-1", email: "g@b.com" },
+      isNewUser: true,
+    });
+    render(<SignUpOptions next={null} googleCode />);
+    await loaded();
+    click("Sign up with Google");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/sign-up/google"));
+  });
+
+  it("says nothing when the user closes Google's window", async () => {
+    await codePopup(async () => {
+      throw new Error("cancelled");
+    });
+    render(<SignInOptions next={null} googleCode />);
+    await loaded();
+    click("Sign in with Google");
+    await act(async () => {});
+    expect(actions.signInWithGoogleCode).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText(/failed|isn't available|could not/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the message when Google or the API refuses", async () => {
+    await codePopup(async () => "4/used");
+    actions.signInWithGoogleCode.mockRejectedValue(
+      new ApiError({
+        status: 401,
+        message: "Google sign-in failed. Please try again.",
+        code: "http_401",
+      }),
+    );
+    render(<SignUpOptions next={null} googleCode />);
+    await loaded();
+    click("Sign up with Google");
+    expect(
+      await screen.findByText("Google sign-in failed. Please try again."),
+    ).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("opens the popup once its script has loaded when clicked before", async () => {
+    const request = vi.fn(async () => "4/code-1");
+    let resolve: (client: unknown) => void = () => {};
+    sdk.prepareGoogleCode.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    actions.signInWithGoogleCode.mockResolvedValue({
+      user: { id: "u-1", email: "g@b.com" },
+      isNewUser: false,
+    });
+    render(<SignInOptions next={null} googleCode />);
+    click("Sign in with Google");
+    expect(request).not.toHaveBeenCalled();
+    await act(async () => resolve({ request }));
+    expect(request).toHaveBeenCalledOnce();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/home"));
+    expect(sdk.prepareGoogleCode).toHaveBeenCalledOnce();
+  });
+
+  it("says Google is not available without a client id", () => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "");
+    render(<SignInOptions next={null} googleCode />);
+    click("Sign in with Google");
+    expect(
+      screen.getByText("Social sign-in isn't available yet."),
+    ).toBeInTheDocument();
+    expect(sdk.prepareGoogleCode).not.toHaveBeenCalled();
+  });
+});
+
+describe("our Google button", () => {
+  const iconSize = (button: HTMLElement) => {
+    const icon = button.querySelector("img");
+    return [icon?.getAttribute("width"), icon?.getAttribute("height")];
+  };
+
+  it.each([
+    ["in", SignInOptions],
+    ["up", SignUpOptions],
+  ] as const)("is drawn like Apple's on sign-%s", (way, Options) => {
+    render(<Options next={null} googleCode />);
+    const google = screen.getByRole("button", {
+      name: `Sign ${way} with Google`,
+    });
+    const apple = screen.getByRole("button", {
+      name: `Sign ${way} with Apple`,
+    });
+    expect(google.className).toBe(apple.className);
+    expect(iconSize(google)).toEqual(["24", "24"]);
+    expect(iconSize(apple)).toEqual(["24", "24"]);
+  });
+});
+
 describe("links", () => {
   const href = (name: string) =>
     screen.getByRole("link", { name }).getAttribute("href");
@@ -316,11 +469,11 @@ describe("links", () => {
 
   it("keeps ?next= on the sign-up chooser's links", () => {
     const { unmount } = render(<SignUpOptions next="/scripts" />);
-    expect(href("Sign up email")).toBe("/sign-up/email?next=%2Fscripts");
+    expect(href("Sign up with Email")).toBe("/sign-up/email?next=%2Fscripts");
     expect(href("Sign in")).toBe("/sign-in?next=%2Fscripts");
     unmount();
     render(<SignUpOptions next={null} />);
-    expect(href("Sign up email")).toBe("/sign-up/email");
+    expect(href("Sign up with Email")).toBe("/sign-up/email");
     expect(href("Sign in")).toBe("/sign-in");
   });
 });

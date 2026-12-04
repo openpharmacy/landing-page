@@ -33,7 +33,7 @@ export function thirdPartySignIn(provider: "google" | "apple") {
         name: auth.name || names.name || "",
         surname: auth.surname || names.surname || "",
       };
-      await writeSession(user, { remember: true });
+      await writeSession(user, { remember: true, method: provider });
       return NextResponse.json({
         user: {
           id: user.uid,

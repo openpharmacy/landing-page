@@ -35,11 +35,11 @@ describe("PinSignIn", () => {
     signInWithDevice.mockReset();
   });
 
-  it("signs in with a valid PIN and goes to the target", async () => {
+  it("signs in with a valid PIN and goes Home, whatever ?next= says", async () => {
     signInWithDevice.mockResolvedValue({ id: "demo", email: "j@e.com" });
     render(<PinSignIn email="j@e.com" next="/scripts" />);
     enter("1358");
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/scripts"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/home"));
     expect(signInWithDevice).toHaveBeenCalledWith("j@e.com");
   });
 

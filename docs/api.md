@@ -11,7 +11,7 @@ the test API on 2026-11-06.
 | `POST /identity/v1/signin`                       | `POST /api/auth/login`                                                                 |
 | `POST /identity/v1/signout`                      | `POST /api/auth/logout`                                                                |
 | `POST /identity/v1/refresh-token`                | `src/proxy.ts`, before the ID token expires                                            |
-| `POST /identity/v1/third_party_auth_login`       | `POST /api/auth/google`, `POST /api/auth/apple` (needs the client ids, see the README) |
+| `POST /identity/v1/third_party_auth_login`       | `POST /api/auth/google`, `POST /api/auth/google/code`, `POST /api/auth/apple` (README) |
 | `POST /identity/v1/send-verification-email`      | after sign-up, `POST /api/auth/resend-verification`, after a change of email           |
 | `POST /identity/v1/verify-email`                 | `POST /api/auth/verify-email`                                                          |
 | `POST /identity/v1/check-email-verification`     | `GET /api/auth/email-status` (the "verify your email" banner)                          |
@@ -41,6 +41,9 @@ Apple already creates the account), `POST /stay-alive` and `GET /`.
   user in and shows a banner on Home and Account.
 - `change-email` accepts the current address and marks it unverified, so the
   web refuses it before calling the API.
+- `get_user_details` can answer `first_name` and `last_name` as `null` for an
+  account made with Google or Apple (the name step saves them). Edit Profile
+  then prefills from the session.
 - `/user/v1/refresh/` takes about 9 s the first time for an ASL account, and
   answers 404 "User has no scripts" when there is nothing to do. The web
   treats that 404 as done.

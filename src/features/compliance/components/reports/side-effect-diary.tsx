@@ -83,7 +83,6 @@ export function SideEffectDiary() {
       <PageTitleRow
         title="Side-Effect Diary"
         backHref="/compliance"
-        backLabel="Back to Compliance"
         className="h-10"
       />
 

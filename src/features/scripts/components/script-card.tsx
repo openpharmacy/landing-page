@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type MouseEvent } from "react";
 
+import { ExpiryInfo } from "@/components/ui/expiry-info";
 import { cn } from "@/lib/utils";
 import { useShowHidden } from "@/providers/hidden-screens";
 
@@ -154,6 +155,7 @@ export function ScriptCard({
                   <span className="text-[10px] leading-3 text-secondary-300">
                     {script.expiry.date}
                   </span>
+                  <ExpiryInfo />
                 </div>
               )}
 
@@ -194,12 +196,13 @@ export function ScriptCard({
             <div onClick={stop} className="ml-auto">
               <ScriptActionsMenu
                 tokenOnly={tokenOnly}
+                canShowQr={!isTokenOnly(script) && script.canShowQr}
                 hidden={hidden}
                 archived={archived}
                 canHide={script.canHide}
                 canDelete={script.canDelete}
                 scheduleHref={scheduleHref(script.id)}
-                onViewQr={openDetail}
+                onViewQr={() => router.push(`${detailHref}&qr=1`)}
                 onSetHidden={visibility.request}
                 onSetArchived={onSetArchived}
                 onShare={() => void share()}

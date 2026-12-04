@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAddedDate, sortScripts, type Script } from "./script";
+import {
+  formatAddedDate,
+  nameInitials,
+  sortScripts,
+  type Script,
+} from "./script";
 
 const base = {
   secure: false,
@@ -116,5 +121,14 @@ describe("sortScripts", () => {
 describe("formatAddedDate", () => {
   it("formats a calendar date without a time-zone shift", () => {
     expect(formatAddedDate("2026-09-04")).toBe("Sep 4, 2026");
+  });
+});
+
+describe("nameInitials", () => {
+  it("takes the first and last names' initials", () => {
+    expect(nameInitials("Sylvester Stallone")).toBe("SS");
+    expect(nameInitials("  mary  ann   smith ")).toBe("MS");
+    expect(nameInitials("Cher")).toBe("C");
+    expect(nameInitials("")).toBe("");
   });
 });

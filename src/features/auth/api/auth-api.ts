@@ -47,6 +47,11 @@ async function post(path: string, body?: unknown): Promise<unknown> {
 const readUser = (data: unknown) =>
   userSchema.parse((data as { user: unknown }).user);
 
+const readProviderSignIn = (data: unknown) => ({
+  user: readUser(data),
+  isNewUser: (data as { isNewUser?: unknown }).isNewUser === true,
+});
+
 export async function signIn(payload: SignInPayload): Promise<User> {
   return readUser(await post("/api/auth/login", payload));
 }
@@ -59,11 +64,13 @@ export async function signInWithProvider(
   provider: Provider,
   payload: ProviderPayload,
 ): Promise<{ user: User; isNewUser: boolean }> {
-  const data = await post(`/api/auth/${provider}`, payload);
-  return {
-    user: readUser(data),
-    isNewUser: (data as { isNewUser?: unknown }).isNewUser === true,
-  };
+  return readProviderSignIn(await post(`/api/auth/${provider}`, payload));
+}
+
+export async function signInWithGoogleCode(
+  code: string,
+): Promise<{ user: User; isNewUser: boolean }> {
+  return readProviderSignIn(await post("/api/auth/google/code", { code }));
 }
 
 export async function completeProfile(payload: {

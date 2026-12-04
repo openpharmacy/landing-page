@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 
-import { PolicyPage } from "@/components/layout/policy-page";
+import { LegalPage } from "@/features/legal/components/legal-page";
+import { PRIVACY_POLICY } from "@/features/legal/data/privacy-policy";
 
 export const metadata: Metadata = { title: "Privacy Policy · Open Pharmacy" };
 
 export default function PrivacyPage() {
-  return (
-    <PolicyPage title="Privacy Policy">
-      Our privacy policy will be published here.
-    </PolicyPage>
-  );
+  return <LegalPage doc={PRIVACY_POLICY} />;
 }

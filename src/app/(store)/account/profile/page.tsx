@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { isSessionGone } from "@/lib/api/op/respond";
 import { EditProfileForm } from "@/features/account/components/edit-profile-form";
 import { getUserDetails } from "@/lib/api/op/identity";
-import { getSession } from "@/lib/auth/session";
+import { getSession, thirdPartyMethod } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Edit Profile · Open Pharmacy" };
 
@@ -33,5 +33,10 @@ export default async function EditProfilePage() {
   }
   if (expired) redirect(`/api/auth/expired?next=${PATH}`);
 
-  return <EditProfileForm user={user} />;
+  return (
+    <EditProfileForm
+      user={user}
+      signedInWith={thirdPartyMethod(session.profile)}
+    />
+  );
 }

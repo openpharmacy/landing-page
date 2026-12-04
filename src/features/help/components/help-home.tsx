@@ -5,11 +5,11 @@ import { cn } from "@/lib/utils";
 
 import { articleCount, categoryArticles } from "../data/help";
 import { HELP_CATEGORIES, type HelpCategory } from "../data/help-content";
+import { BackLink } from "./back-link";
 import { CategoryBadge } from "./category-badge";
 import { ContactSupport } from "./contact-support";
 import { HelpPage } from "./help-page";
 import { HomeSearch } from "./home-search";
-import { LeaveHelpLink } from "./leave-help-link";
 import { PopularArticles } from "./popular-articles";
 
 const MOBILE_HEIGHTS = [
@@ -28,7 +28,7 @@ export function HelpHome({ backHref }: { backHref: string }) {
     <HelpPage className="pt-2.5 pb-[50px]">
       <div className="flex flex-col gap-9">
         <div className="flex flex-col gap-2 lg:gap-0">
-          <LeaveHelpLink href={backHref} />
+          <BackLink href={backHref} />
           <div className="flex flex-col items-center gap-9">
             <div className="flex flex-col items-center text-center">
               <h1 className="text-display-32 text-secondary-900">

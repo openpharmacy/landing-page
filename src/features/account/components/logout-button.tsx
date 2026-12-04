@@ -6,12 +6,15 @@ import { useState } from "react";
 
 import { useAuthActions } from "@/features/auth/hooks/use-auth-actions";
 
+import { ConfirmModal } from "./confirm-modal";
+
 const OFFLINE =
   "Could not reach OpenPharmacy, so you are still signed in. Check your connection and try again.";
 
 export function LogoutButton() {
   const router = useRouter();
   const { signOut } = useAuthActions();
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,10 +39,11 @@ export function LogoutButton() {
     <>
       <button
         type="button"
-        onClick={logout}
-        disabled={busy}
-        aria-busy={busy || undefined}
-        className="flex h-[93px] w-full items-center gap-4 border-t border-[#e5e7eb] px-5 text-left transition-colors hover:bg-error-500/5 disabled:cursor-wait disabled:opacity-60 disabled:hover:bg-transparent"
+        onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
+        className="flex h-[93px] w-full items-center gap-4 border-t border-[#e5e7eb] px-5 text-left transition-colors hover:bg-error-500/5"
       >
         <span className="flex size-12 shrink-0 items-center justify-center rounded-card bg-error-500/10">
           <LogOut className="size-6 text-error-500" strokeWidth={1.5} />
@@ -49,14 +53,23 @@ export function LogoutButton() {
             Log Out
           </span>
           <span className="text-body-14 text-text-muted">
-            {busy ? "Signing out…" : "Sign out of your account"}
+            Sign out of your account
           </span>
         </span>
       </button>
-      {error && (
-        <p role="alert" className="px-5 pb-4 text-caption-12 text-error-500">
-          {error}
-        </p>
+      {open && (
+        <ConfirmModal
+          title={"Are you sure you want to log\u00a0out?"}
+          confirmLabel="Log Out"
+          busy={busy}
+          error={error}
+          onConfirm={logout}
+          onClose={() => {
+            if (busy) return;
+            setOpen(false);
+            setError(null);
+          }}
+        />
       )}
     </>
   );

@@ -11,7 +11,7 @@ import { useShowHidden } from "@/providers/hidden-screens";
 
 import { NoticeDialog } from "./notice-dialog";
 
-type Notice = "store" | "compliance";
+type Notice = "compliance";
 
 type FooterLink = {
   label: string;
@@ -24,7 +24,6 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Quick Links",
     links: [
-      { label: "Pharmacy Store", notice: "store" },
       { label: "Prescriptions", href: "/scripts" },
       {
         label: "Compliance Tracking",
@@ -37,7 +36,6 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     title: "Support",
     links: [
       { label: "Help Center", href: "/help" },
-      { label: "Shipping Policy", href: "/shipping" },
       { label: "Contact Us", href: `mailto:${SUPPORT_EMAIL}` },
     ],
   },
@@ -130,17 +128,6 @@ export function Footer() {
         </p>
       </div>
 
-      {notice?.name === "store" && (
-        <NoticeDialog
-          icon="/icons/help/box.svg"
-          tint="bg-success-500/10"
-          title="The pharmacy store isn’t available yet"
-          onClose={() => setNotice(null)}
-        >
-          You can’t buy medicines through OpenPharmacy yet. Take your eScript to
-          any pharmacy.
-        </NoticeDialog>
-      )}
       {notice?.name === "compliance" && (
         <NoticeDialog
           icon="/icons/home/card-compliance.svg"

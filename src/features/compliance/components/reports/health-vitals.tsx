@@ -83,7 +83,6 @@ export function HealthVitals() {
       <PageTitleRow
         title="Health Vitals"
         backHref="/compliance"
-        backLabel="Back to Compliance"
         className="h-10"
       >
         <SegmentedControl

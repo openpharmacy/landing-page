@@ -15,11 +15,13 @@ import { OrDivider } from "./or-divider";
 export function SignInOptions({
   next,
   idleMinutes = null,
+  googleCode = false,
 }: {
   next: string | null;
   idleMinutes?: number | null;
+  googleCode?: boolean;
 }) {
-  const social = useSocialSignIn("sign-in", next);
+  const social = useSocialSignIn("sign-in", next, googleCode);
 
   return (
     <>
@@ -53,10 +55,10 @@ export function SignInOptions({
             <GoogleSignInButton button={social.googleButton} />
           ) : (
             <OptionButton
-              className="gap-2 lg:gap-5"
+              className="gap-2 lg:gap-[15px]"
               onClick={() => social.start("google")}
             >
-              <Icon src="/icons/auth/google.svg" size={20} />
+              <Icon src="/icons/auth/google.svg" size={24} />
               Sign in with Google
             </OptionButton>
           )}
@@ -80,7 +82,7 @@ export function SignInOptions({
             href={withNext("/sign-in/email", next)}
           >
             <Icon src="/icons/auth/envelope.svg" size={24} />
-            Sign in with email
+            Sign in with Email
           </OptionButton>
           <p className="text-center text-body-14 text-secondary-500">
             Don’t have an account yet?{" "}

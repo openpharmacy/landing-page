@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api/errors";
 
 import { useAuthActions } from "../hooks/use-auth-actions";
+import { scrollHomeToTop } from "../model/home";
 import { withNext } from "../model/next-path";
 import { signInSchema, type SignInInput } from "../model/schema";
 import { FormError } from "./form-error";
@@ -50,8 +51,9 @@ export function SignInForm({
     setSubmitError(null);
     try {
       await signIn({ ...values, remember: rememberShown() ? remember : true });
-      router.push(next ?? "/home");
+      router.push("/home");
       router.refresh();
+      scrollHomeToTop();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setError("password", { message: WRONG_CREDENTIALS });

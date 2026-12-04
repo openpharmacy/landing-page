@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { ExpiryInfo } from "@/components/ui/expiry-info";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { useShowHidden } from "@/providers/hidden-screens";
@@ -30,6 +31,7 @@ import { NOTES_MAX } from "../model/validation";
 import { BackCircle } from "./back-circle";
 import { HiddenBanner } from "./hidden-banner";
 import { useHideConfirm } from "./hide-script-modal";
+import { QrModal } from "./qr-modal";
 import { ScriptActionsMenu } from "./script-actions-menu";
 import { DeleteScriptModal } from "./script-dialogs";
 import { NoticeLine, shareScript, type Notice } from "./script-notice";
@@ -45,9 +47,11 @@ const DETAIL_ICON = {
 };
 
 type ScriptDetailProps = { archived?: boolean } & (
-  | { script: MedicationScript; details: ScriptDetails; qr: QrCode }
+  | { script: MedicationScript; details: ScriptDetails; qr?: QrCode }
   | { script: TokenOnlyScript; details?: undefined; qr?: undefined }
 );
+
+const NO_DATE = "—";
 
 const STATUS_BADGE: Record<ScriptStatus, string> = {
   active: "bg-[#219A55]",
@@ -72,6 +76,19 @@ export function ScriptDetail(props: ScriptDetailProps) {
     error?: string;
   } | null>(null);
   const [notice, showNotice] = useState<Notice | null>(null);
+  const searchParams = useSearchParams();
+  const [qrOpen, setQrOpen] = useState(
+    () => props.qr !== undefined && searchParams.get("qr") === "1",
+  );
+  useEffect(() => {
+    if (!searchParams.has("qr")) return;
+    const timer = setTimeout(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("qr");
+      window.history.replaceState(null, "", url);
+    });
+    return () => clearTimeout(timer);
+  }, [searchParams]);
 
   async function changeHidden(next: boolean) {
     showNotice(null);
@@ -139,7 +156,7 @@ export function ScriptDetail(props: ScriptDetailProps) {
           <div className="flex flex-col gap-9 lg:flex-row lg:items-start lg:gap-4">
             <div className="flex min-w-0 flex-1 items-start gap-4">
               <div className="py-1">
-                <BackCircle href="/scripts" label="Back to My Scripts" />
+                <BackCircle href="/scripts" label="Back" />
               </div>
               <div className="flex min-h-14 min-w-0 flex-1 flex-col justify-center lg:min-h-16">
                 <h1
@@ -183,11 +200,13 @@ export function ScriptDetail(props: ScriptDetailProps) {
               <ScriptActionsMenu
                 dark
                 tokenOnly={tokenOnly}
+                canShowQr={props.qr !== undefined}
                 hidden={hidden}
                 archived={archived}
                 canHide={script.canHide}
                 canDelete={script.canDelete}
                 scheduleHref={scheduleHref(script.id)}
+                onViewQr={() => setQrOpen(true)}
                 onSetHidden={visibility.request}
                 onSetArchived={(next) => void changeArchived(next)}
                 onShare={() => void share()}
@@ -217,6 +236,14 @@ export function ScriptDetail(props: ScriptDetailProps) {
           error={deleting.error}
           onConfirm={() => void remove()}
           onClose={() => setDeleting(null)}
+        />
+      )}
+      {qrOpen && props.details && props.qr && (
+        <QrModal
+          name={props.script.name}
+          token={script.token}
+          qr={props.qr}
+          onClose={() => setQrOpen(false)}
         />
       )}
     </>
@@ -252,33 +279,40 @@ function MedicationCards({
 }: {
   script: MedicationScript;
   details: ScriptDetails;
-  qr: QrCode;
+  qr?: QrCode;
   hidden: boolean;
 }) {
+  const token = (
+    <span className="h-[14px] text-[12px] leading-[14.4px] tracking-[0.092px] whitespace-nowrap">
+      Token: {script.token}
+    </span>
+  );
   return (
     <div className="flex flex-col gap-4">
       <Card className="items-center">
-        <div className="flex w-[183px] flex-col gap-2">
-          <div className="rounded-card bg-white p-4 shadow-[0_0_0_6px_rgb(38_157_249/0.15)]">
-            <svg
-              role="img"
-              aria-label="Digital prescription QR code"
-              viewBox={`0 0 ${qr.size} ${qr.size}`}
-              shapeRendering="crispEdges"
-              className="h-[149px] w-[151px]"
-            >
-              <path d={qr.path} fill="#000" />
-            </svg>
+        {qr ? (
+          <div className="flex w-[183px] flex-col gap-2">
+            <div className="rounded-card bg-white p-4 shadow-[0_0_0_6px_rgb(38_157_249/0.15)]">
+              <svg
+                role="img"
+                aria-label="Digital prescription QR code"
+                viewBox={`0 0 ${qr.size} ${qr.size}`}
+                shapeRendering="crispEdges"
+                className="h-[149px] w-[151px]"
+              >
+                <path d={qr.path} fill="#000" />
+              </svg>
+            </div>
+            <div className="flex w-[171px] flex-col items-center gap-2 text-center text-secondary-500">
+              <span className="h-[18px] text-[10px] leading-[17.5px] tracking-[-0.018px]">
+                QR Code for Digital Prescription
+              </span>
+              {token}
+            </div>
           </div>
-          <div className="flex w-[171px] flex-col items-center gap-2 text-center text-secondary-500">
-            <span className="h-[18px] text-[10px] leading-[17.5px] tracking-[-0.018px]">
-              QR Code for Digital Prescription
-            </span>
-            <span className="h-[14px] text-[12px] leading-[14.4px] tracking-[0.092px] whitespace-nowrap">
-              Token: {script.token}
-            </span>
-          </div>
-        </div>
+        ) : (
+          <div className="text-secondary-500">{token}</div>
+        )}
         {hidden && <HiddenBanner />}
       </Card>
 
@@ -328,7 +362,11 @@ function MedicationCards({
         </div>
         <div className="flex gap-4">
           <InfoDate label="Issue Date:" value={details.issueDate} />
-          <InfoDate label="Expiry Date:" value={details.expiryDate} />
+          <InfoDate
+            label="Expiry Date:"
+            value={details.expiryDate}
+            info={details.expiryDate !== NO_DATE}
+          />
         </div>
       </Card>
     </div>
@@ -521,11 +559,22 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function InfoDate({ label, value }: { label: string; value: string }) {
+function InfoDate({
+  label,
+  value,
+  info = false,
+}: {
+  label: string;
+  value: string;
+  info?: boolean;
+}) {
   return (
     <div className="flex flex-1 flex-col gap-1 text-body-14">
       <span className="text-secondary-300">{label}</span>
-      <span className="text-neutral-900">{value}</span>
+      <span className="flex items-center gap-1.5 text-neutral-900">
+        {value}
+        {info && <ExpiryInfo />}
+      </span>
     </div>
   );
 }

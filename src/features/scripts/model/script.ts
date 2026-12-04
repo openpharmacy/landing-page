@@ -30,6 +30,7 @@ export type MedicationScript = ScriptBase & {
   tags: string[];
   expiry?: { left: string; date: string; soon?: boolean };
   expiresOn?: string;
+  canShowQr?: boolean;
 };
 
 export type TokenOnlyScript = ScriptBase & { kind: "token" };
@@ -65,6 +66,13 @@ export const scheduleHref = (id: string) => `/scheduler/add?script=${id}`;
 
 export function scriptTitle(script: Script): string {
   return isTokenOnly(script) ? script.token : script.name;
+}
+
+export function nameInitials(name: string): string {
+  const parts = name.split(/\s+/).filter(Boolean);
+  const first = parts[0]?.[0] ?? "";
+  const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "";
+  return `${first}${last}`.toUpperCase();
 }
 
 export const STATUS_LABEL: Record<KnownStatus, string> = {

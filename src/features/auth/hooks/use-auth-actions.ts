@@ -31,6 +31,13 @@ export function useAuthActions() {
       signedIn(result.user);
       return result;
     },
+    async signInWithGoogleCode(
+      code: string,
+    ): Promise<{ user: User; isNewUser: boolean }> {
+      const result = await authApi.signInWithGoogleCode(code);
+      signedIn(result.user);
+      return result;
+    },
     async completeProfile(payload: {
       name: string;
       surname: string;

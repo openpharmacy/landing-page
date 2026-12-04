@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { isMockingEnabled } from "@/config/env";
 
 import { useAuthActions } from "../hooks/use-auth-actions";
+import { scrollHomeToTop } from "../model/home";
 import { LAST_USER_SIGN_IN, withNext } from "../model/next-path";
 
 const SHEET =
@@ -42,8 +43,9 @@ export function BiometricPrompt({
     setOpen(false);
     try {
       await signInWithDevice(email);
-      router.push(next ?? "/home");
+      router.push("/home");
       router.refresh();
+      scrollHomeToTop();
     } catch {
       setOpen(true);
     }

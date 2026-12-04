@@ -28,7 +28,6 @@ const MENU = [
     desc: "Control your privacy settings",
     href: "/account/privacy",
     prefetch: true,
-    desktopOnly: true,
   },
   {
     icon: "help",
@@ -102,12 +101,11 @@ export function AccountHome({
                 className={cn(
                   "flex min-h-[93px] items-center gap-4 px-5 py-4 transition-colors last-of-type:min-h-[92px] hover:bg-bg-app",
                   index < MENU.length - 1 && "border-b border-[#e5e7eb]",
-                  item.desktopOnly && "hidden lg:flex",
                 )}
               >
                 <Icon src={`/icons/account/${item.icon}.svg`} size={48} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="h-7 text-subtitle-18-bold text-[#101828]">
+                  <span className="min-h-7 text-subtitle-18-bold text-[#101828]">
                     {item.title}
                   </span>
                   <span className="text-body-14 text-text-muted">

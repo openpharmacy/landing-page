@@ -19,7 +19,7 @@ export default async function AccountManagementPage() {
         {
           href: "/account/settings/deactivate",
           title: "Deactivate Account",
-          desc: "Hide your profile temporarily. You can return anytime by logging back in.",
+          desc: "Temporarily disable your account. Email us to reactivate.",
         },
         {
           href: "/account/settings/delete",

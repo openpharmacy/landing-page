@@ -313,7 +313,14 @@ describe("POST /api/auth/google and /api/auth/apple", () => {
       name: "Gail",
       surname: "Ng",
       emailVerified: true,
+      method: "google",
     });
+  });
+
+  it("records Apple as the way the session signed in", async () => {
+    api.thirdPartyLogin.mockResolvedValue(auth);
+    await apple(post({ id_token: "tok" }));
+    expect(profileCookie().method).toBe("apple");
   });
 
   describe("names in Google's ID token", () => {

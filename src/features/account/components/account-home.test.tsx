@@ -26,4 +26,15 @@ describe("AccountHome", () => {
       "/account/settings",
     ]);
   });
+
+  it("shows Privacy & Security on phones too", () => {
+    render(
+      <AccountHome
+        user={{ firstName: "Ann", lastName: "Lee", email: "a@b.com" }}
+        activeScripts={2}
+      />,
+    );
+    const row = screen.getByRole("link", { name: /Privacy & Security/ });
+    expect(row).not.toHaveClass("hidden");
+  });
 });

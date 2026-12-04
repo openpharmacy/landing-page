@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { GoBackLink } from "@/components/navigation/go-back-link";
 import { Icon } from "@/components/ui/icon";
 import { isMockingEnabled } from "@/config/env";
 import type { VitalType } from "@/features/compliance/model/vitals";
@@ -20,17 +21,17 @@ export const VITAL_ICONS: Record<VitalType, string> = {
 
 export const CARD = "rounded-card border border-neutral-300 bg-white";
 
-export function BackButton({ href, label }: { href: string; label: string }) {
+export function BackButton({ href }: { href: string }) {
   return (
     <>
-      <Link
+      <GoBackLink
         href={href}
-        aria-label={label}
+        aria-label="Back"
         className="flex size-8 shrink-0 items-center justify-center rounded-[23px] bg-[#1C232A]/8 transition-opacity hover:opacity-80 lg:hidden"
       >
         <Icon src={`${ICONS}/back-mobile.svg`} size={24} />
-      </Link>
-      <BackCircle href={href} label={label} className="max-lg:hidden" />
+      </GoBackLink>
+      <BackCircle href={href} label="Back" className="max-lg:hidden" />
     </>
   );
 }
@@ -38,19 +39,17 @@ export function BackButton({ href, label }: { href: string; label: string }) {
 export function PageTitleRow({
   title,
   backHref,
-  backLabel,
   className,
   children,
 }: {
   title: string;
   backHref: string;
-  backLabel: string;
   className?: string;
   children?: ReactNode;
 }) {
   return (
     <div className={cn("flex items-center gap-4 lg:gap-2", className)}>
-      <BackButton href={backHref} label={backLabel} />
+      <BackButton href={backHref} />
       <h1 className="min-w-0 flex-1 text-h4-24 text-secondary-900 lg:leading-[26px]">
         {title}
       </h1>

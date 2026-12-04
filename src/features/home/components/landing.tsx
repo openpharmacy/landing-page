@@ -263,13 +263,15 @@ function PhoneRow({
         {children}
       </div>
       <div className="flex w-full flex-col gap-6 lg:w-auto">
-        <h2 className={cn("h-9 text-secondary-900", titleClassName)}>
+        <h2
+          className={cn("text-secondary-900 min-[390px]:h-9", titleClassName)}
+        >
           {title}
         </h2>
         <ul className="flex flex-col gap-4">
           {bullets.map((bullet) => (
             <li key={bullet} className="flex items-center gap-4">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-info-500/10">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-success-500/10">
                 <Image
                   src="/icons/landing/check.svg"
                   alt=""

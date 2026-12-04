@@ -3,15 +3,16 @@ import "server-only";
 import { scriptId } from "@/lib/api/op/script-id";
 import type { ApiScript } from "@/lib/api/op/scripts";
 
-export { scriptId };
-
 import {
+  nameInitials,
   parseStatus,
   statusText,
   type Script,
   type ScriptDetails,
   type ScriptGroup,
 } from "./script";
+
+export { nameInitials, scriptId };
 
 const DASH = "—";
 
@@ -174,6 +175,7 @@ export function toScript(api: ApiScript, ctx: MappingContext): Script {
       expiresOn && base.status === "active"
         ? countdown(expiresOn, ctx.today)
         : undefined,
+    canShowQr: api.etp_tag === true && base.status === "active",
   };
 }
 
@@ -214,13 +216,6 @@ const AVATARS = ["bg-primary-500", "bg-[#ff8c42]", "bg-[#9b59b6]"];
 export function avatarClass(name: string): string {
   const sum = [...name].reduce((total, ch) => total + ch.charCodeAt(0), 0);
   return AVATARS[sum % AVATARS.length];
-}
-
-export function nameInitials(name: string): string {
-  const parts = name.split(/\s+/).filter(Boolean);
-  const first = parts[0]?.[0] ?? "";
-  const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "";
-  return `${first}${last}`.toUpperCase();
 }
 
 export function groupScripts(

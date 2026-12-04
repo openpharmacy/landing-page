@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
+import { GoBackLink } from "@/components/navigation/go-back-link";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
@@ -125,45 +126,23 @@ export function ResetPasswordFlow() {
 }
 
 const backClass =
-  "w-fit items-center gap-2 text-body-16 text-text-muted transition-colors hover:text-info-500";
-
-function HomeLink() {
-  return (
-    <Link href="/" className={cn(backClass, "inline-flex lg:hidden")}>
-      <ArrowLeft className="size-5" />
-      Back to home
-    </Link>
-  );
-}
+  "inline-flex w-fit items-center gap-2 text-body-16 text-text-muted transition-colors hover:text-info-500";
 
 function BackLink() {
   return (
-    <>
-      <HomeLink />
-      <Link
-        href="/sign-in/email"
-        className={cn(backClass, "hidden lg:inline-flex")}
-      >
-        <ArrowLeft className="size-5" />
-        Back
-      </Link>
-    </>
+    <GoBackLink href="/sign-in/email" className={backClass}>
+      <ArrowLeft className="size-5" />
+      Back
+    </GoBackLink>
   );
 }
 
 function BackButton({ onClick }: { onClick: () => void }) {
   return (
-    <>
-      <HomeLink />
-      <button
-        type="button"
-        onClick={onClick}
-        className={cn(backClass, "hidden lg:inline-flex")}
-      >
-        <ArrowLeft className="size-5" />
-        Back
-      </button>
-    </>
+    <button type="button" onClick={onClick} className={backClass}>
+      <ArrowLeft className="size-5" />
+      Back
+    </button>
   );
 }
 
@@ -449,7 +428,7 @@ function PasswordStep({
           disabled={!rulesPass || !matches || saving}
           onClick={submit}
         >
-          Log in
+          Reset Password
         </Button>
       </div>
     </div>
@@ -489,7 +468,9 @@ function DoneStep({ withPin }: { withPin: boolean }) {
         </p>
       </div>
       <Button asChild size="lg" className="w-full">
-        <Link href="/sign-in">Log in</Link>
+        <Link href="/sign-in/email" replace>
+          Log in
+        </Link>
       </Button>
     </div>
   );

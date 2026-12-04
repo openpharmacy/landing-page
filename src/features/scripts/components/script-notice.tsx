@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 
-import type { MedicationScript } from "../model/script";
+import { nameInitials, type MedicationScript } from "../model/script";
 
 export type Notice = { text: string; error?: boolean };
 
@@ -20,16 +20,24 @@ export function NoticeLine({ notice }: { notice: Notice }) {
   );
 }
 
+export function shareMessage(
+  script: Pick<MedicationScript, "name" | "token" | "patient">,
+): string {
+  return [
+    `Patient: ${nameInitials(script.patient)}`,
+    `Medication: ${script.name}`,
+    `Token URL: https://ausscripts.erx.com.au/scripts/${encodeURIComponent(script.token)}`,
+    "Stay healthy, OpenPharmacy.",
+  ].join("\n\n");
+}
+
 export async function shareScript(
-  script: Pick<MedicationScript, "name" | "token">,
+  script: Pick<MedicationScript, "name" | "token" | "patient">,
 ): Promise<Notice | null> {
-  const data = {
-    title: script.name,
-    text: `${script.name}\neScript token: ${script.token}`,
-  };
+  const text = shareMessage(script);
   if (typeof navigator.share === "function") {
     try {
-      await navigator.share(data);
+      await navigator.share({ title: script.name, text });
       return null;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
@@ -38,9 +46,9 @@ export async function shareScript(
     }
   }
   try {
-    await navigator.clipboard.writeText(script.token);
-    return { text: "eScript token copied" };
+    await navigator.clipboard.writeText(text);
+    return { text: "Message copied" };
   } catch {
-    return { text: "Could not copy the eScript token", error: true };
+    return { text: "Could not copy the message", error: true };
   }
 }

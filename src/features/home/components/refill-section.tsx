@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ExpiryInfo } from "@/components/ui/expiry-info";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
@@ -10,11 +11,13 @@ import { SectionHeader } from "./section-header";
 
 const DESKTOP_REFILLS = 3;
 
+export const REFILL_TITLE = "Medications ready for a repeat";
+
 export function RefillSection({ refills }: { refills: Refill[] }) {
   return (
     <section className="mt-6 flex flex-col gap-4 lg:mt-9">
       <SectionHeader
-        title="Medications to refill"
+        title={REFILL_TITLE}
         href="/scripts"
         className="pr-4"
         linkClassName="hidden lg:inline"
@@ -36,7 +39,7 @@ export function EmptyRefillSection() {
   return (
     <section className="mt-9 flex flex-col gap-4">
       <SectionHeader
-        title="Medications you can refill now"
+        title={REFILL_TITLE}
         href="/scripts"
         className="pr-4"
         titleClassName="lg:leading-6"
@@ -44,8 +47,9 @@ export function EmptyRefillSection() {
       />
       <EmptyCard
         iconSrc="/icons/home/capsule.svg"
-        title="No refills yet"
-        text="once you add prescriptions, refill options will appear hear."
+        title="No repeats yet"
+        text="Add a script to see medications you can get again."
+        stacked
       />
     </section>
   );
@@ -59,10 +63,9 @@ function RefillCard({
   className?: string;
 }) {
   return (
-    <Link
-      href={`/scripts/detail?id=${refill.id}`}
+    <article
       className={cn(
-        "relative flex w-[282px] shrink-0 flex-col gap-4 rounded-card border border-neutral-300 bg-white p-[15px] transition-shadow outline-none hover:shadow-card focus-visible:ring-2 focus-visible:ring-info-500/50 focus-visible:ring-inset",
+        "relative flex w-[282px] shrink-0 flex-col gap-4 rounded-card border border-neutral-300 bg-white p-[15px] transition-shadow hover:shadow-card",
         className,
       )}
       style={{ backgroundImage: cardTint("#21B23F") }}
@@ -70,7 +73,12 @@ function RefillCard({
       <div className="flex flex-col">
         <div className="flex items-center gap-1 pr-11">
           <h3 className="text-body-16-bold text-neutral-900 lg:text-subtitle-18-bold">
-            {refill.name}
+            <Link
+              href={`/scripts/detail?id=${refill.id}`}
+              className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-info-500/50 focus-visible:after:ring-inset"
+            >
+              {refill.name}
+            </Link>
           </h3>
           {refill.synced && (
             <Icon
@@ -99,6 +107,7 @@ function RefillCard({
               <span className="text-[10px] leading-3 text-secondary-300">
                 {refill.expiry.date}
               </span>
+              <ExpiryInfo className="relative z-10" />
             </div>
           )}
         </div>
@@ -118,9 +127,9 @@ function RefillCard({
         </span>
       </div>
 
-      <span className="absolute -top-px -right-px rounded-tr-card rounded-bl-[8px] bg-[#219A55] p-1.5 text-caption-12-bold text-white">
+      <span className="pointer-events-none absolute -top-px -right-px rounded-tr-card rounded-bl-[8px] bg-[#219A55] p-1.5 text-caption-12-bold text-white">
         Active
       </span>
-    </Link>
+    </article>
   );
 }

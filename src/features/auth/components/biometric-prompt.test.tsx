@@ -26,14 +26,14 @@ describe("BiometricPrompt", () => {
     signInWithDevice.mockReset();
   });
 
-  it("signs in on a scan and goes to the target", async () => {
+  it("signs in on a scan and goes Home, whatever ?next= says", async () => {
     signInWithDevice.mockResolvedValue({ id: "demo", email: "j@e.com" });
     render(<BiometricPrompt email="j@e.com" next="/scripts" />);
     fireEvent.click(
       screen.getByRole("button", { name: "Scan your fingerprint" }),
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/scripts"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/home"));
     expect(signInWithDevice).toHaveBeenCalledWith("j@e.com");
   });
 

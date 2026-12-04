@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
   try {
     const auth = await signin({ email, password }, await getDeviceId());
-    await writeSession(auth, { remember });
+    await writeSession(auth, { remember, method: "email" });
     return NextResponse.json({ user: toUser(auth) });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {

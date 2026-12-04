@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 
-import { PolicyPage } from "@/components/layout/policy-page";
+import { LegalPage } from "@/features/legal/components/legal-page";
+import { TERMS_OF_USE } from "@/features/legal/data/terms-of-use";
 
 export const metadata: Metadata = { title: "Terms of Use · Open Pharmacy" };
 
 export default function TermsPage() {
-  return (
-    <PolicyPage title="Terms of Use">
-      Our terms of use will be published here.
-    </PolicyPage>
-  );
+  return <LegalPage doc={TERMS_OF_USE} />;
 }

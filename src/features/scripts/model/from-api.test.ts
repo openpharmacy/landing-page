@@ -120,7 +120,20 @@ describe("toScript", () => {
       tags: [],
       expiresOn: undefined,
       expiry: undefined,
+      canShowQr: true,
     });
+  });
+
+  it("allows the QR code only for an active eScript (etp_tag true)", () => {
+    expect(medication(ORIGINAL).canShowQr).toBe(true);
+    expect(medication({ ...ORIGINAL, etp_tag: false }).canShowQr).toBe(false);
+    expect(medication({ ...ORIGINAL, etp_tag: null }).canShowQr).toBe(false);
+    for (const status of ["expired", "dispensed", "ceased", "on-hold"]) {
+      expect(
+        medication({ ...ORIGINAL, prescription_status: status }).canShowQr,
+      ).toBe(false);
+    }
+    expect(toScript(CANCELLED, ctx)).not.toHaveProperty("canShowQr");
   });
 
   it("counts the repeats left from the supplies remaining", () => {

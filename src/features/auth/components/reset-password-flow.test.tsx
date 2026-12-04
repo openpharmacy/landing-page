@@ -5,6 +5,8 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { RouterContext } from "next/dist/shared/lib/router-context.shared-runtime";
+import type { NextRouter } from "next/router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/errors";
@@ -31,11 +33,19 @@ const apiError = (status: number, message: string, field?: string) =>
     detail: field ? { error: message, field } : { error: message },
   });
 
+const router = {
+  push: vi.fn(),
+  replace: vi.fn(),
+  prefetch: vi.fn(() => Promise.resolve()),
+} as unknown as NextRouter;
+
 function start(showHidden = false) {
   render(
-    <HiddenScreensProvider value={showHidden}>
-      <ResetPasswordFlow />
-    </HiddenScreensProvider>,
+    <RouterContext.Provider value={router}>
+      <HiddenScreensProvider value={showHidden}>
+        <ResetPasswordFlow />
+      </HiddenScreensProvider>
+    </RouterContext.Provider>,
   );
 }
 
@@ -69,13 +79,15 @@ function setPassword(value: string) {
   fireEvent.change(document.querySelector("#confirm-password")!, {
     target: { value },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+  fireEvent.click(screen.getByRole("button", { name: "Reset Password" }));
 }
 
 describe("ResetPasswordFlow", () => {
   beforeEach(() => {
     api.requestPasswordReset.mockReset().mockResolvedValue(undefined);
     api.resetPassword.mockReset().mockResolvedValue(undefined);
+    vi.mocked(router.push).mockClear();
+    vi.mocked(router.replace).mockClear();
   });
 
   it("sends the reset email and moves to the code step", async () => {
@@ -127,25 +139,70 @@ describe("ResetPasswordFlow", () => {
     expect(api.requestPasswordReset).toHaveBeenCalledTimes(2);
   });
 
-  it("goes home from the phones' Back to home, one step back on desktop", async () => {
-    start();
-    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
-      "href",
-      "/",
+  it("has one Back on every size: the previous screen, then one step back", async () => {
+    const traverseTo = vi.fn(() => ({
+      committed: Promise.resolve(),
+      finished: Promise.resolve(),
+    }));
+    const entries = ["/sign-in/email", "/forgot-password"].map(
+      (path, index) => ({
+        url: `http://localhost${path}`,
+        index,
+        key: `key-${index}`,
+      }),
     );
-    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
-      "href",
-      "/sign-in/email",
+    vi.stubGlobal("navigation", {
+      entries: () => entries,
+      currentEntry: entries[1],
+      traverseTo,
+    });
+    try {
+      start();
+      expect(screen.queryByRole("link", { name: "Back to home" })).toBeNull();
+      const back = screen.getByRole("link", { name: "Back" });
+      expect(back).toHaveAttribute("href", "/sign-in/email");
+      expect(back).not.toHaveClass("hidden");
+      fireEvent.click(back);
+      expect(traverseTo).toHaveBeenCalledWith("key-0");
+      expect(router.push).not.toHaveBeenCalled();
+
+      await toCode();
+      expect(screen.queryByRole("link", { name: /Back/ })).toBeNull();
+      const step = screen.getByRole("button", { name: "Back" });
+      expect(step).not.toHaveClass("hidden");
+      fireEvent.click(step);
+      expect(
+        await screen.findByRole("button", { name: "Send Reset Email" }),
+      ).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("goes to the email sign-in rather than back into the account", () => {
+    const traverseTo = vi.fn();
+    const entries = ["/account/settings", "/forgot-password"].map(
+      (path, index) => ({
+        url: `http://localhost${path}`,
+        index,
+        key: `key-${index}`,
+      }),
     );
-    await toCode();
-    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
-      "href",
-      "/",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(
-      await screen.findByRole("button", { name: "Send Reset Email" }),
-    ).toBeInTheDocument();
+    vi.stubGlobal("navigation", {
+      entries: () => entries,
+      currentEntry: entries[1],
+      traverseTo,
+    });
+    try {
+      start();
+      fireEvent.click(screen.getByRole("link", { name: "Back" }));
+      expect(traverseTo).not.toHaveBeenCalled();
+      expect(vi.mocked(router.replace).mock.calls[0]?.[0]).toBe(
+        "/sign-in/email",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("resets with the email, code and new password, then shows done", async () => {
@@ -159,10 +216,17 @@ describe("ResetPasswordFlow", () => {
       password: "newpass7",
       passwordConfirmation: "newpass7",
     });
-    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
-      "href",
-      "/sign-in",
-    );
+  });
+
+  it("logs in with email from All set!, in place of the reset form", async () => {
+    start();
+    await toPassword();
+    setPassword("newpass7");
+    const logIn = await screen.findByRole("link", { name: "Log in" });
+    expect(logIn).toHaveAttribute("href", "/sign-in/email");
+    fireEvent.click(logIn);
+    expect(vi.mocked(router.replace).mock.calls[0]?.[0]).toBe("/sign-in/email");
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("goes on to the PIN step when the hidden screens are shown", async () => {
@@ -186,7 +250,7 @@ describe("ResetPasswordFlow", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(newPassword()).toHaveValue("newpass7"));
-    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset Password" }));
     expect(await screen.findByText("All set!")).toBeInTheDocument();
     expect(api.resetPassword).toHaveBeenLastCalledWith(
       expect.objectContaining({ code: "4821", password: "newpass7" }),
@@ -204,6 +268,8 @@ describe("ResetPasswordFlow", () => {
       "New password can not be one of your last 4 passwords",
     );
     expect(newPassword()).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Log in" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Reset Password" }),
+    ).toBeEnabled();
   });
 });

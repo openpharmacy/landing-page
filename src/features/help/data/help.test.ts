@@ -72,6 +72,32 @@ describe("help content", () => {
     expect(steps).not.toContain("Select Add Manually.");
   });
 
+  it("names Home's section as Medications ready for a repeat", () => {
+    const text = JSON.stringify(HELP_ARTICLES);
+    expect(text).not.toContain("Medications to refill");
+    expect(
+      getArticle("how-to-refill-a-medication")?.sections?.[1]?.lead,
+    ).toMatch(
+      /^Home lists your active scripts under Medications ready for a repeat,/,
+    );
+  });
+
+  it("asks for no permission box to connect the ASL", () => {
+    const steps = getArticle("setting-up-active-script-list")?.sections?.find(
+      (s) => s.title === "Connecting your ASL",
+    )?.items;
+    expect(steps).toContain("Enter your activation code.");
+    const privacy = getArticle(
+      "prescription-privacy-and-security",
+    )?.sections?.find((s) => s.title === "Your Active Script List")?.items;
+    expect(privacy).toContain(
+      "OpenPharmacy reads your ASL only after you enter your activation code.",
+    );
+    expect(JSON.stringify(HELP_ARTICLES)).not.toMatch(
+      /permission box|give permission/,
+    );
+  });
+
   it("lists only known popular articles", () => {
     for (const slug of POPULAR_ARTICLES) expect(getArticle(slug)).toBeDefined();
   });

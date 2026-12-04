@@ -51,7 +51,7 @@ export function GoogleProfileForm({
         name: firstName.trim(),
         surname: lastName.trim(),
       });
-      router.push(next ?? (showHidden ? "/sign-up/pin" : "/sign-up/done"));
+      router.push(showHidden ? "/sign-up/pin" : "/sign-up/done");
       router.refresh();
     } catch (error) {
       setSaving(false);

@@ -17,16 +17,6 @@ export default async function PrivacySecurityPage() {
       title="Privacy & Security"
       rows={[
         {
-          href: "/account/settings/password",
-          title: "Change Password",
-          desc: "Choose a new password for your account.",
-        },
-        {
-          href: "/account/settings/management",
-          title: "Account Management",
-          desc: "Deactivate or delete your account.",
-        },
-        {
           href: "/help/prescriptions-scripts/prescription-privacy-and-security",
           title: "How we protect your prescriptions",
           desc: "How your scripts and health information are kept safe.",

@@ -9,6 +9,7 @@ import {
   needsSignIn,
   resetPassword,
   signIn,
+  signInWithGoogleCode,
   signInWithProvider,
   verifyEmail,
 } from "./auth-api";
@@ -98,6 +99,15 @@ describe("auth-api", () => {
     const result = await signInWithProvider("apple", { id_token: "t" });
     expect(result).toEqual({ user: USER, isNewUser: true });
     expect(fetch).toHaveBeenCalledWith("/api/auth/apple", expect.anything());
+  });
+
+  it("signInWithGoogleCode posts only the code and reads isNewUser", async () => {
+    mockFetch(200, { user: USER, isNewUser: false });
+    const result = await signInWithGoogleCode("4/code-1");
+    expect(result).toEqual({ user: USER, isNewUser: false });
+    const [path, init] = vi.mocked(fetch).mock.calls[0];
+    expect(path).toBe("/api/auth/google/code");
+    expect(JSON.parse(String(init?.body))).toEqual({ code: "4/code-1" });
   });
 
   it("verifyEmail sends only the code", async () => {

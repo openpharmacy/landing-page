@@ -33,6 +33,14 @@ describe("ModalShell", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("rises in over a fading backdrop, unless motion is reduced", () => {
+    const { backdrop } = renderShell();
+    const card = screen.getByText("Body").parentElement;
+    expect(backdrop).toHaveClass("motion-safe:animate-page-fade");
+    expect(card).toHaveClass("motion-safe:animate-dialog-in");
+    expect(card?.className).not.toMatch(/(^|\s)animate-/);
+  });
+
   it("cannot be closed while closeDisabled", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

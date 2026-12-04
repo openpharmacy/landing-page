@@ -21,7 +21,7 @@ describe("SignInOptions: signed out for being idle", () => {
       "You were signed out after 15 minutes of inactivity.",
     );
     expect(
-      screen.getByRole("link", { name: "Sign in with email" }),
+      screen.getByRole("link", { name: "Sign in with Email" }),
     ).toHaveAttribute("href", "/sign-in/email?next=%2Fscripts%3Fid%3D1");
     expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute(
       "href",

@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import { AuthPhotoHero } from "@/features/auth/components/auth-photo-hero";
 import { AuthSplit } from "@/features/auth/components/auth-split";
 import { SignUpEmailForm } from "@/features/auth/components/sign-up-email-form";
-import { safeNextPath } from "@/features/auth/model/next-path";
+import { safeNextPath, withNext } from "@/features/auth/model/next-path";
 
 export const metadata: Metadata = {
-  title: "Sign up with email · Open Pharmacy",
+  title: "Sign up with Email · Open Pharmacy",
 };
 
 export default async function SignUpEmailPage({
@@ -17,7 +17,7 @@ export default async function SignUpEmailPage({
   const next = safeNextPath((await searchParams).next);
 
   return (
-    <AuthSplit hero={<AuthPhotoHero />}>
+    <AuthSplit hero={<AuthPhotoHero />} backHref={withNext("/sign-up", next)}>
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           <h1 className="text-h4-24 text-secondary-900 lg:text-display-32">

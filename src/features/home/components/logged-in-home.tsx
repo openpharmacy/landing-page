@@ -28,7 +28,11 @@ import { cardTint } from "./card-tint";
 import { EmptyCard } from "./empty-card";
 import { HOME_COLUMN } from "./home-layout";
 import { HomeSkeleton } from "./home-skeleton";
-import { EmptyRefillSection, RefillSection } from "./refill-section";
+import {
+  EmptyRefillSection,
+  REFILL_TITLE,
+  RefillSection,
+} from "./refill-section";
 import { SectionHeader } from "./section-header";
 
 type StatCardData = {
@@ -36,6 +40,7 @@ type StatCardData = {
   title: string;
   subtitle: string;
   note?: string;
+  hint?: string;
   tint: string;
   href: string;
 };
@@ -68,7 +73,7 @@ const SCRIPTS_CARD: StatCardData = {
 const EMPTY_SUBTITLES = {
   schedule: "No schedule yet",
   compliance: "No data yet",
-  scripts: "No scripts added",
+  scripts: "No scripts yet",
 };
 
 const DOSES: UpcomingDose[] = [
@@ -151,7 +156,13 @@ export function LoggedInHome({
           subtitle: `${home.added} added`,
           note: `${home.expiringSoon} expiring soon`,
         }
-      : { ...SCRIPTS_CARD, subtitle: error ? "" : EMPTY_SUBTITLES.scripts };
+      : error
+        ? { ...SCRIPTS_CARD, subtitle: "" }
+        : {
+            ...SCRIPTS_CARD,
+            subtitle: EMPTY_SUBTITLES.scripts,
+            hint: "Tap to add your first prescription",
+          };
 
   return (
     <div className={cn(HOME_COLUMN, empty && "pb-[101px]")}>
@@ -239,22 +250,23 @@ function NothingToRefill() {
   return (
     <section className="mt-6 flex flex-col gap-4 lg:mt-9">
       <SectionHeader
-        title="Medications to refill"
+        title={REFILL_TITLE}
         href="/scripts"
         className="pr-4"
         linkClassName="hidden lg:inline"
       />
       <EmptyCard
         iconSrc="/icons/home/capsule.svg"
-        title="No refills yet"
-        text="Active prescriptions you can refill will appear here."
+        title="No repeats yet"
+        text="Active prescriptions you can get again will appear here."
+        stacked
       />
     </section>
   );
 }
 
 function StatCard({ card }: { card: StatCardData }) {
-  const { iconSrc, title, subtitle, note, tint, href } = card;
+  const { iconSrc, title, subtitle, note, hint, tint, href } = card;
   return (
     <Link
       href={href}
@@ -273,6 +285,11 @@ function StatCard({ card }: { card: StatCardData }) {
           <span>{subtitle}</span>
           {note && <span>{note}</span>}
         </div>
+        {hint && (
+          <span className="text-caption-12-bold text-secondary-300">
+            {hint}
+          </span>
+        )}
       </div>
     </Link>
   );

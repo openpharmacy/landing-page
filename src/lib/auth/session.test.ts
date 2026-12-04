@@ -25,6 +25,7 @@ import {
   getLastUser,
   getSession,
   sessionMaxAge,
+  thirdPartyMethod,
   writeProfile,
   writeSession,
 } from "./session";
@@ -79,6 +80,59 @@ describe("session profile: emailVerified", () => {
       JSON.stringify({ email: "a@b.com", name: "Ann", surname: "Lee" }),
     );
     expect((await getSession())?.profile.emailVerified).toBe(true);
+  });
+});
+
+describe("session profile: how the session signed in", () => {
+  const verified = { ...auth, email_verified: true };
+
+  it("is written at sign-in and reads back", async () => {
+    await writeSession(verified, { method: "google" });
+    expect(profile().method).toBe("google");
+    expect((await getSession())?.profile.method).toBe("google");
+  });
+
+  it("is kept when new tokens arrive and when the profile changes", async () => {
+    await writeSession(verified, { method: "apple" });
+    await writeSession({ ...verified, idToken: "id-2" });
+    expect(profile().method).toBe("apple");
+    await writeProfile({ ...(await getSession())!.profile, name: "Eve" });
+    expect(profile()).toMatchObject({ name: "Eve", method: "apple" });
+  });
+
+  it("is replaced by the next sign-in", async () => {
+    await writeSession(verified, { method: "google" });
+    await writeSession(verified, { method: "email" });
+    expect(profile().method).toBe("email");
+  });
+
+  it("is absent from a cookie written before it, or unknown", async () => {
+    h.store.set("op_session", "id-1");
+    h.store.set("op_uid", "u-1");
+    for (const method of [undefined, "facebook"]) {
+      h.store.set(
+        "op_user",
+        JSON.stringify({
+          email: "a@b.com",
+          name: "Ann",
+          surname: "Lee",
+          method,
+        }),
+      );
+      const read = (await getSession())!.profile;
+      expect(read).not.toHaveProperty("method");
+      expect(thirdPartyMethod(read)).toBeNull();
+    }
+    await writeSession(verified);
+    expect(profile()).not.toHaveProperty("method");
+  });
+
+  it("names Google and Apple only", () => {
+    const base = { email: "a@b.com", name: "Ann", surname: "Lee" };
+    expect(thirdPartyMethod({ ...base, method: "google" })).toBe("google");
+    expect(thirdPartyMethod({ ...base, method: "apple" })).toBe("apple");
+    expect(thirdPartyMethod({ ...base, method: "email" })).toBeNull();
+    expect(thirdPartyMethod(base)).toBeNull();
   });
 });
 

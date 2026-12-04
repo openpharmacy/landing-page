@@ -16,10 +16,30 @@ function memoryStorage(): SyncStorage {
 }
 
 export function localStore(): SyncStorage {
+  let storage: Storage;
   try {
-    return window.localStorage;
+    storage = window.localStorage;
   } catch {
     memory ??= memoryStorage();
     return memory;
   }
+  return {
+    getItem: (name) => {
+      try {
+        return storage.getItem(name);
+      } catch {
+        return null;
+      }
+    },
+    setItem: (name, value) => {
+      try {
+        storage.setItem(name, value);
+      } catch {}
+    },
+    removeItem: (name) => {
+      try {
+        storage.removeItem(name);
+      } catch {}
+    },
+  };
 }

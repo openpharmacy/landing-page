@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       },
       await getDeviceId(),
     );
-    await writeSession(auth, { remember: true });
+    await writeSession(auth, { remember: true, method: "email" });
     await sendVerificationEmail(email).catch((error) => {
       console.error("Could not send the verification email", error);
     });

@@ -27,7 +27,7 @@ export default async function SignUpDonePage({
     >
       <SignUpDone
         withPin={withPin}
-        href={user ? (next ?? "/home") : withNext("/sign-in", next)}
+        href={user ? "/home" : withNext("/sign-in", next)}
       />
     </AuthSplit>
   );

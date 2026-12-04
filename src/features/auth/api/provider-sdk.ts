@@ -11,7 +11,13 @@ export type GoogleButton = {
   render: (parent: HTMLElement, width: number) => void;
 };
 
+export type GoogleCodeClient = { request: () => Promise<string> };
+
 export const CANCELLED = "cancelled";
+
+const GOOGLE_FAILED = "Google sign-in failed. Please try again.";
+const GOOGLE_BLOCKED =
+  "Google's sign-in window could not open. Allow pop-ups for this site and try again.";
 
 const GOOGLE_SRC = "https://accounts.google.com/gsi/client";
 const APPLE_SRC =
@@ -39,6 +45,17 @@ type GoogleAccountsId = {
   ) => void;
 };
 
+type GoogleOAuth2 = {
+  initCodeClient: (config: {
+    client_id: string;
+    scope: string;
+    ux_mode: "popup";
+    select_account: boolean;
+    callback: (response: { code?: string; error?: string }) => void;
+    error_callback: (error: { type?: string }) => void;
+  }) => { requestCode: () => void };
+};
+
 type AppleIdAuth = {
   init: (config: {
     clientId: string;
@@ -55,7 +72,7 @@ type AppleIdAuth = {
 
 declare global {
   interface Window {
-    google?: { accounts: { id: GoogleAccountsId } };
+    google?: { accounts: { id?: GoogleAccountsId; oauth2?: GoogleOAuth2 } };
     AppleID?: { auth: AppleIdAuth };
   }
 }
@@ -127,6 +144,55 @@ export async function prepareGoogle(
         logo_alignment: "center",
         width,
       }),
+  };
+}
+
+export async function prepareGoogleCode(
+  clientId: string,
+): Promise<GoogleCodeClient> {
+  if (!window.google?.accounts.oauth2) await loadScript(GOOGLE_SRC);
+  const oauth2 = window.google?.accounts.oauth2;
+  if (!oauth2) throw new Error("Google sign-in did not load");
+
+  let pending: {
+    resolve: (code: string) => void;
+    reject: (error: Error) => void;
+  } | null = null;
+  const settle = (code: string | null, message = GOOGLE_FAILED) => {
+    const current = pending;
+    pending = null;
+    if (code) current?.resolve(code);
+    else current?.reject(new Error(message));
+  };
+
+  const client = oauth2.initCodeClient({
+    client_id: clientId,
+    scope: "openid email profile",
+    ux_mode: "popup",
+    select_account: true,
+    callback: ({ code, error }) => {
+      if (code) settle(code);
+      else settle(null, error === "access_denied" ? CANCELLED : GOOGLE_FAILED);
+    },
+    error_callback: ({ type }) =>
+      settle(
+        null,
+        type === "popup_closed"
+          ? CANCELLED
+          : type === "popup_failed_to_open"
+            ? GOOGLE_BLOCKED
+            : GOOGLE_FAILED,
+      ),
+  });
+
+  return {
+    request() {
+      settle(null, CANCELLED);
+      return new Promise<string>((resolve, reject) => {
+        pending = { resolve, reject };
+        client.requestCode();
+      });
+    },
   };
 }
 

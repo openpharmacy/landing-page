@@ -205,6 +205,19 @@ describe("POST /api/account/password", () => {
     expect(h.store.get("op_mysl")).toBe("mysl-1");
   });
 
+  it("keeps how the session signed in", async () => {
+    signIn();
+    h.store.set("op_user", JSON.stringify({ ...PROFILE, method: "email" }));
+    api.changePassword.mockResolvedValue({
+      uid: "u-1",
+      idToken: "id-2",
+      refreshToken: "rt-2",
+      email_verified: true,
+    });
+    await password(post(body));
+    expect(JSON.parse(h.store.get("op_user") ?? "{}").method).toBe("email");
+  });
+
   it("takes the email flag from the answer", async () => {
     signIn();
     api.changePassword.mockResolvedValue({
@@ -310,6 +323,18 @@ describe("POST /api/account/email", () => {
     expect(api.changeEmail.mock.invocationCallOrder[0]).toBeLessThan(
       api.sendVerificationEmail.mock.invocationCallOrder[0],
     );
+  });
+
+  it("keeps how the session signed in", async () => {
+    signIn();
+    h.store.set("op_user", JSON.stringify({ ...PROFILE, method: "email" }));
+    api.changeEmail.mockResolvedValue(tokens);
+    api.sendVerificationEmail.mockResolvedValue(null);
+    await changeEmail(post(body));
+    expect(JSON.parse(h.store.get("op_user") ?? "{}")).toMatchObject({
+      email: "new@b.com",
+      method: "email",
+    });
   });
 
   it("still answers 200 when the code could not be sent", async () => {

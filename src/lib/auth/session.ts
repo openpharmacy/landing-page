@@ -31,11 +31,14 @@ export const SESSION_COOKIES = [
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 export const DEVICE_MAX_AGE = 60 * 60 * 24 * 400;
 
+export type SignInMethod = "email" | "google" | "apple";
+
 export type SessionProfile = {
   email: string;
   name: string;
   surname: string;
   emailVerified?: boolean;
+  method?: SignInMethod;
 };
 
 export type Session = {
@@ -66,6 +69,9 @@ const DEMO_PROFILE: SessionProfile = {
   emailVerified: true,
 };
 
+const isMethod = (value: unknown): value is SignInMethod =>
+  value === "email" || value === "google" || value === "apple";
+
 function readProfile(raw: string | undefined): SessionProfile | null {
   if (!raw) return null;
   try {
@@ -76,10 +82,17 @@ function readProfile(raw: string | undefined): SessionProfile | null {
       name: value.name ?? "",
       surname: value.surname ?? "",
       emailVerified: value.emailVerified !== false,
+      ...(isMethod(value.method) && { method: value.method }),
     };
   } catch {
     return null;
   }
+}
+
+export function thirdPartyMethod(profile: SessionProfile) {
+  return profile.method === "google" || profile.method === "apple"
+    ? profile.method
+    : null;
 }
 
 export async function getSession(): Promise<Session | null> {
@@ -114,7 +127,7 @@ export async function getDeviceId(): Promise<string> {
 
 export async function writeSession(
   auth: AuthResponse,
-  { remember }: { remember?: boolean } = {},
+  { remember, method }: { remember?: boolean; method?: SignInMethod } = {},
 ): Promise<void> {
   const store = await cookies();
   const flag =
@@ -129,11 +142,13 @@ export async function writeSession(
   store.set(REFRESH_COOKIE, auth.refreshToken, options);
   store.set(UID_COOKIE, auth.uid, options);
   store.set(ACTIVE_COOKIE, String(Date.now()), options);
+  const kept = method ?? readProfile(store.get(USER_COOKIE)?.value)?.method;
   await writeProfile({
     email: auth.email,
     name: auth.name ?? "",
     surname: auth.surname ?? "",
     emailVerified: auth.email_verified !== false,
+    ...(kept && { method: kept }),
   });
 }
 

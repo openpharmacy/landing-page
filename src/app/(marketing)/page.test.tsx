@@ -57,4 +57,15 @@ describe("Landing", () => {
     expect(items).toHaveLength(3);
     expect(items[2]).toHaveTextContent("Stay on Track");
   });
+
+  it("ticks the feature bullets in green", () => {
+    const { container } = render(<Landing />);
+    const ticks = container.querySelectorAll(
+      'img[src="/icons/landing/check.svg"]',
+    );
+    expect(ticks).toHaveLength(9);
+    for (const tick of ticks) {
+      expect(tick.parentElement).toHaveClass("bg-success-500/10");
+    }
+  });
 });
