@@ -80,6 +80,7 @@ describe("prepareGoogle", () => {
     expect(google.rendered?.options).toMatchObject({
       text: "signup_with",
       width: 345,
+      locale: "en",
     });
   });
 

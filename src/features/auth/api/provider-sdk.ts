@@ -41,6 +41,7 @@ type GoogleAccountsId = {
       shape: "rectangular";
       logo_alignment: "center";
       width: number;
+      locale: string;
     },
   ) => void;
 };
@@ -143,6 +144,7 @@ export async function prepareGoogle(
         shape: "rectangular",
         logo_alignment: "center",
         width,
+        locale: "en",
       }),
   };
 }
