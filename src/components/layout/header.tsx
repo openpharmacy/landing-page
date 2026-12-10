@@ -75,7 +75,10 @@ export function Header({ user }: { user?: SessionUser | null }) {
       )}
     >
       <Container className="flex items-center justify-between py-2.5 lg:h-full lg:py-0">
-        <Link href="/" className="flex items-center gap-1">
+        <Link
+          href="/"
+          className="flex items-center gap-1 transition-opacity hover:opacity-80"
+        >
           <Icon src="/icons/logo.svg" size={36} />
           <span className="text-wordmark text-secondary-500">OpenPharmacy</span>
         </Link>
@@ -99,7 +102,7 @@ export function Header({ user }: { user?: SessionUser | null }) {
             <Link
               href="/account"
               aria-label="Account"
-              className="hidden lg:flex"
+              className="hidden transition-opacity hover:opacity-80 lg:flex"
             >
               <Avatar initials={initials(user)} />
             </Link>
@@ -198,10 +201,10 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-0.5",
+        "flex items-center gap-0.5 transition-colors",
         active
           ? "text-caption-12-bold text-info-500"
-          : "text-caption-12 text-secondary-900",
+          : "text-caption-12 text-secondary-900 hover:text-info-500",
       )}
     >
       <NavGlyph glyph={active ? item.activeIcon : item.icon} />

@@ -10,7 +10,7 @@ export function TermsLabel({ htmlFor }: { htmlFor: string }) {
         href="/terms"
         target="_blank"
         rel="noopener noreferrer"
-        className="font-bold text-info-500"
+        className="font-bold text-info-500 hover:underline"
       >
         Terms of Use
       </Link>{" "}
@@ -19,7 +19,7 @@ export function TermsLabel({ htmlFor }: { htmlFor: string }) {
         href="/privacy"
         target="_blank"
         rel="noopener noreferrer"
-        className="font-bold text-info-500"
+        className="font-bold text-info-500 hover:underline"
       >
         Privacy Policy
       </Link>

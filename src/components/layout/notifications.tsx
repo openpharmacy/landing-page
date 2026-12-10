@@ -57,7 +57,7 @@ export function NotificationsButton() {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpenOn(open ? null : pathname)}
-        className="flex"
+        className="flex transition-opacity hover:opacity-70"
       >
         <span
           className={cn(

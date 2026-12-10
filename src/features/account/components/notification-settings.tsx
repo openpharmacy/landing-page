@@ -194,7 +194,7 @@ function Toggle({
       aria-label={label}
       onClick={onToggle}
       className={cn(
-        "relative h-6 w-11 shrink-0 rounded-full transition-colors",
+        "relative h-6 w-11 shrink-0 rounded-full transition-[background-color,opacity] hover:opacity-85",
         on ? "bg-info-500" : "bg-[#d1d5dc]",
       )}
     >

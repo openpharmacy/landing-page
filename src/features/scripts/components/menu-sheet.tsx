@@ -64,4 +64,4 @@ export function MenuSheet({
 }
 
 export const MENU_ROW =
-  "flex w-full items-center gap-2.5 py-2 text-left text-subtitle-18-bold text-secondary-900 transition-opacity hover:opacity-70";
+  "-mx-3 flex w-[calc(100%+1.5rem)] items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-subtitle-18-bold text-secondary-900 transition-colors hover:bg-bg-app";

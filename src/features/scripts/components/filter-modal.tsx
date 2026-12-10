@@ -119,7 +119,7 @@ export function FilterModal({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => toggle("members", member.name)}
-                  className="flex items-center gap-2 text-left"
+                  className="-mx-2 -my-1 flex items-center gap-2 rounded-[10px] px-2 py-1 text-left transition-colors hover:bg-bg-app"
                 >
                   <span
                     aria-hidden

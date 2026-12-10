@@ -55,7 +55,7 @@ export function SearchField({
             onChange("");
             input.current?.focus();
           }}
-          className="flex"
+          className="flex transition-opacity hover:opacity-70"
         >
           <Icon src="/icons/help/clear.svg" size={24} />
         </button>

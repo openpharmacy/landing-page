@@ -116,7 +116,7 @@ export function SideEffectDiary() {
                       <select
                         value={medication}
                         onChange={(event) => setPicked(event.target.value)}
-                        className="size-full appearance-none rounded-[8.75px] border border-neutral-300 bg-white pr-8 pl-[9px] text-body-14 text-secondary-900 outline-none focus-visible:ring-2 focus-visible:ring-info-500/30 lg:text-neutral-900"
+                        className="size-full appearance-none rounded-[8.75px] border border-neutral-300 bg-white pr-8 pl-[9px] text-body-14 text-secondary-900 transition-colors outline-none hover:border-info-500 focus-visible:ring-2 focus-visible:ring-info-500/30 lg:text-neutral-900"
                       >
                         {medications.map((name) => (
                           <option key={name}>{name}</option>
@@ -149,7 +149,7 @@ export function SideEffectDiary() {
                             "h-7 rounded-[8.75px] font-brand text-[10.5px] leading-[14px] tracking-[0.09px] transition-colors",
                             value === range
                               ? "bg-info-500 text-white lg:bg-[#37B5FE]"
-                              : "bg-bg-app text-secondary-300 lg:bg-neutral-300 lg:text-secondary-900",
+                              : "bg-bg-app text-secondary-300 hover:text-info-500 lg:bg-neutral-300 lg:text-secondary-900 lg:hover:text-info-500",
                           )}
                         >
                           {value}

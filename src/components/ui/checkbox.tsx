@@ -13,7 +13,7 @@ export function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer relative size-[18px] shrink-0 rounded-[2px] border-2 border-checkbox-border bg-transparent transition-colors outline-none",
+        "peer relative size-[18px] shrink-0 rounded-[2px] border-2 border-checkbox-border bg-transparent transition-colors outline-none hover:border-info-500",
         "focus-visible:ring-2 focus-visible:ring-info-500/30",
         "data-[state=checked]:border data-[state=checked]:bg-info-500",
         "disabled:cursor-not-allowed disabled:opacity-50",
