@@ -262,7 +262,7 @@ function TopNotice({
   text: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-[15px]">
+    <div className="flex flex-col items-center gap-[7px]">
       <Icon src={icon} size={44} />
       <div className="flex flex-col items-center gap-1 text-secondary-500">
         {title && <span className="text-subtitle-18-bold">{title}</span>}
