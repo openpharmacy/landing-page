@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { Icon } from "@/components/ui/icon";
+import { ApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 
 import { addScript } from "../api/scripts-api";
 import { scriptTokenSchema } from "../model/validation";
-import { TokenHelpModal } from "./script-dialogs";
+import { ScriptNotAddedModal, TokenHelpModal } from "./script-dialogs";
 import { ScriptSourceCards } from "./script-source-cards";
 import { ScriptTokenActions, ScriptTokenField } from "./script-token-input";
 
@@ -25,6 +26,7 @@ export function AddScriptModal({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [notAdded, setNotAdded] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -40,8 +42,12 @@ export function AddScriptModal({
       onClose();
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not add the script");
       setSubmitting(false);
+      if (e instanceof ApiError && e.status === 422) {
+        setNotAdded(e.message);
+        return;
+      }
+      setError(e instanceof Error ? e.message : "Could not add the script");
     }
   }
 
@@ -103,6 +109,15 @@ export function AddScriptModal({
         </div>
       </form>
       {helpOpen && <TokenHelpModal onClose={() => setHelpOpen(false)} />}
+      {notAdded && (
+        <ScriptNotAddedModal
+          message={notAdded}
+          onClose={() => {
+            onClose();
+            router.refresh();
+          }}
+        />
+      )}
     </Dialog>
   );
 }

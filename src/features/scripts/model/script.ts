@@ -27,6 +27,7 @@ export type MedicationScript = ScriptBase & {
   name: string;
   form: string;
   detail: string;
+  paper?: boolean;
   tags: string[];
   expiry?: { left: string; date: string; soon?: boolean };
   expiresOn?: string;

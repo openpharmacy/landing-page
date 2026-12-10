@@ -119,7 +119,30 @@ const userOf = (session: Session) => ({
   deviceId: session.deviceId,
 });
 
-export async function fetchEscripts(session: Session): Promise<Escripts> {
+export function isWithheld(script: ApiScript): boolean {
+  return (
+    script.entry_method !== "mysl" &&
+    script.prescription_status?.toLowerCase() !== "active" &&
+    [
+      script.authored_on,
+      script.medication_name,
+      script.patient_first_name,
+      script.patient_last_name,
+    ].some((value) => !value)
+  );
+}
+
+export async function fetchEscripts(
+  session: Session,
+  { withheld = false }: { withheld?: boolean } = {},
+): Promise<Escripts> {
+  const data = await fetchAllEscripts(session);
+  return withheld
+    ? data
+    : { ...data, scripts: data.scripts.filter((s) => !isWithheld(s)) };
+}
+
+async function fetchAllEscripts(session: Session): Promise<Escripts> {
   if (isMockingEnabled) return mock.escripts(session);
   const data = await opRequest<Partial<Escripts>>(
     "/user/v1/escripts/",

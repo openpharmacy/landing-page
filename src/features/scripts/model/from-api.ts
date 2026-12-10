@@ -64,48 +64,10 @@ export function countdown(expiresOn: string, today: string) {
   return { left: `${left} left`, date: `Expires ${date}`, soon };
 }
 
-const FORMS: Record<string, string> = {
-  TAB: "tablet",
-  CAP: "capsule",
-  INJ: "injection",
-  SUSP: "suspension",
-  SOLN: "solution",
-  LIQ: "liquid",
-  OINT: "ointment",
-  CREAM: "cream",
-  GEL: "gel",
-  "EYE GEL": "eye gel",
-  "EYE DROPS": "eye drops",
-  "EAR DROPS": "ear drops",
-  DROPS: "drops",
-  SPRAY: "spray",
-  "NASAL SPRAY": "nasal spray",
-  INHAL: "inhaler",
-  PATCH: "patch",
-  SUPP: "suppository",
-  LOZ: "lozenge",
-  PESS: "pessary",
-  POWDER: "powder",
-  SACHET: "sachet",
-};
-const COUNTED = new Set([
-  "tablet",
-  "capsule",
-  "patch",
-  "suppository",
-  "lozenge",
-  "pessary",
-  "sachet",
-]);
-
-export function formLabel(code: string | null): string {
-  if (!code) return "";
-  const key = code.trim().toUpperCase();
-  return FORMS[key] ?? key.toLowerCase();
+export function formText(code: string | null): string {
+  const text = (code ?? "").trim().toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
-
-const capitalise = (text: string) =>
-  text.charAt(0).toUpperCase() + text.slice(1);
 
 export function displayName(raw: string): string {
   const name = raw.trim();
@@ -157,18 +119,24 @@ export function toScript(api: ApiScript, ctx: MappingContext): Script {
   const name = api.medication_name || api.medication_display_name;
   if (!name) return { ...base, kind: "token" };
 
-  const form = [api.medication_strength, formLabel(api.medication_form)]
+  const form = [api.medication_strength, formText(api.medication_form)]
     .filter(Boolean)
     .join(" ");
+  const paper = api.etp_tag === false;
   const expiresOn = expiryDate(api) ?? undefined;
   return {
     ...base,
     kind: "medication",
     name,
     form,
-    detail: [form, repeatsLeft(api.supplies_remaining)]
+    detail: [
+      form,
+      repeatsLeft(api.supplies_remaining),
+      paper && "Paper prescription",
+    ]
       .filter(Boolean)
       .join(" • "),
+    paper,
     tags: [],
     expiresOn,
     expiry:
@@ -182,24 +150,23 @@ export function toScript(api: ApiScript, ctx: MappingContext): Script {
 function suppliesLeft(remaining: number | null): string {
   if (remaining == null) return DASH;
   if (remaining === INDEFINITE) return "Indefinite";
-  return `${remaining} ${remaining === 1 ? "supply" : "supplies"}`;
+  return String(remaining);
 }
 
-function quantity(raw: string | null, form: string): string {
+function quantity(raw: string | null): string {
   const value = Number.parseFloat(raw ?? "");
-  if (!Number.isFinite(value)) return DASH;
-  return COUNTED.has(form) ? plural(value, form) : String(value);
+  return Number.isFinite(value) ? String(value) : DASH;
 }
 
 export function toScriptDetails(api: ApiScript): ScriptDetails {
-  const form = formLabel(api.medication_form);
+  const form = formText(api.medication_form);
   const prescriber = [api.practitioner_first_name, api.practitioner_last_name]
     .filter(Boolean)
     .join(" ");
   return {
-    form: form ? capitalise(form) : "Medication",
+    form: form || "Medication",
     suppliesLeft: suppliesLeft(api.supplies_remaining),
-    quantity: quantity(api.prescribed_quantity, form),
+    quantity: quantity(api.prescribed_quantity),
     strength: api.medication_strength ?? DASH,
     route: api.administration_route ?? DASH,
     prescriber: prescriber ? displayName(prescriber) : DASH,

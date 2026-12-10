@@ -59,13 +59,13 @@ describe("mock scripts", () => {
     const [metformin, amlodipine] = groups[0].scripts as MedicationScript[];
     expect(metformin).toMatchObject({
       name: "Metformin 500mg",
-      detail: "500mg tablet • 2 repeats left",
+      detail: "500mg Tab • 2 repeats left",
       secure: true,
       expiry: { left: "6 months left", date: "Expires Apr 2, 2027" },
     });
     expect(amlodipine).toMatchObject({
       status: "expired",
-      detail: "5mg tablet • 0 repeats left",
+      detail: "5mg Tab • 0 repeats left",
     });
     expect(groups[1].scripts[0]).toMatchObject({
       secure: false,
@@ -79,8 +79,8 @@ describe("mock scripts", () => {
       ["token", "cancelled"],
     ]);
     expect(toScriptDetails(data.scripts[0])).toMatchObject({
-      form: "Tablet",
-      quantity: "30 tablets",
+      form: "Tab",
+      quantity: "30",
       strength: "500mg",
       route: "Oral",
       clinic: "Melbourne Medical Centre",

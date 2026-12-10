@@ -8,7 +8,7 @@ import {
   countdown,
   displayName,
   expiryDate,
-  formLabel,
+  formText,
   groupScripts,
   isoDate,
   scriptId,
@@ -115,8 +115,9 @@ describe("toScript", () => {
       canDelete: false,
       patient: "Test2 Patient2",
       name: "simvastatin 40mg TAB",
-      form: "40mg tablet",
-      detail: "40mg tablet • indefinite repeats",
+      form: "40mg Tab",
+      paper: false,
+      detail: "40mg Tab • indefinite repeats",
       tags: [],
       expiresOn: undefined,
       expiry: undefined,
@@ -137,20 +138,20 @@ describe("toScript", () => {
   });
 
   it("counts the repeats left from the supplies remaining", () => {
-    expect(medication(ASL_REPEAT).detail).toBe("40mg tablet • 2 repeats left");
-    expect(medication(ORIGINAL).detail).toBe("400mg tablet • 5 repeats left");
-    expect(medication(REPEAT).detail).toBe("400mg tablet • 4 repeats left");
+    expect(medication(ASL_REPEAT).detail).toBe("40mg Tab • 2 repeats left");
+    expect(medication(ORIGINAL).detail).toBe("400mg Tab • 5 repeats left");
+    expect(medication(REPEAT).detail).toBe("400mg Tab • 4 repeats left");
     expect(medication({ ...ORIGINAL, supplies_remaining: 2 }).detail).toBe(
-      "400mg tablet • 1 repeat left",
+      "400mg Tab • 1 repeat left",
     );
   });
 
   it("labels raw form codes", () => {
-    expect(formLabel("TAB")).toBe("tablet");
-    expect(formLabel("CAP")).toBe("capsule");
-    expect(formLabel("EYE GEL")).toBe("eye gel");
-    expect(formLabel("WAFER")).toBe("wafer");
-    expect(medication(ASL_HIDDEN).form).toBe("500MG eye gel");
+    expect(formText("TAB")).toBe("Tab");
+    expect(formText("CAP")).toBe("Cap");
+    expect(formText("EYE GEL")).toBe("Eye gel");
+    expect(formText(null)).toBe("");
+    expect(medication(ASL_HIDDEN).form).toBe("500MG Eye gel");
   });
 
   it("maps a script added by its token, with its patient and countdown", () => {
@@ -224,9 +225,9 @@ describe("toScript", () => {
 describe("toScriptDetails", () => {
   it("fills the detail page of a script added by its token", () => {
     expect(toScriptDetails(ORIGINAL)).toEqual({
-      form: "Tablet",
-      suppliesLeft: "6 supplies",
-      quantity: "14 tablets",
+      form: "Tab",
+      suppliesLeft: "6",
+      quantity: "14",
       strength: "400mg",
       route: "—",
       prescriber: "Darlene Crawford",
@@ -240,9 +241,9 @@ describe("toScriptDetails", () => {
 
   it("puts a dash where an ASL script has nothing", () => {
     expect(toScriptDetails(CHART)).toEqual({
-      form: "Tablet",
+      form: "Tab",
       suppliesLeft: "Indefinite",
-      quantity: "30 tablets",
+      quantity: "30",
       strength: "40mg",
       route: "—",
       prescriber: "Lesley Arthur",

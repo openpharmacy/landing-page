@@ -62,6 +62,30 @@ export function DeleteScriptModal({
   );
 }
 
+export function ScriptNotAddedModal({
+  message,
+  onClose,
+}: {
+  message: string;
+  onClose: () => void;
+}) {
+  return createPortal(
+    <ModalShell label="Script not added" onClose={onClose}>
+      <div className="flex flex-col items-center gap-4 text-center">
+        <Icon src="/icons/scripts/detail/not-dispensable.svg" size={44} />
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title-20 text-neutral-900">Script not added</h2>
+          <p className="text-body-16 text-secondary-500">{message}</p>
+        </div>
+      </div>
+      <Button type="button" size="lg" className="w-full" onClick={onClose}>
+        OK
+      </Button>
+    </ModalShell>,
+    document.body,
+  );
+}
+
 function HelpModal({
   title,
   href,

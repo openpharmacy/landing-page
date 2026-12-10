@@ -84,6 +84,21 @@ describe("the token modal", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it("tells the user a script that is not active was not added", async () => {
+    answer(422, { error: "This script is cancelled and cannot be added." });
+    const { onClose, type, submit } = open();
+    type("21KR3297P18FCJM791");
+    submit();
+    const popup = await screen.findByRole("dialog", {
+      name: "Script not added",
+    });
+    expect(popup).toHaveTextContent(
+      "This script is cancelled and cannot be added.",
+    );
+    fireEvent.click(within(popup).getByRole("button", { name: "OK" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it("explains where the token is, over the token step", () => {
     const { onClose } = open();
     fireEvent.click(
@@ -218,6 +233,75 @@ describe("personal notes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.getByText("Old note", { selector: "p" })).toBeInTheDocument();
+  });
+});
+
+describe("conformance on the script page", () => {
+  const base: MedicationScript = {
+    kind: "medication",
+    id: "0123456789abcdef",
+    token: "21KR3297P18FCJM791",
+    status: "active",
+    secure: true,
+    addedOn: "2026-11-06",
+    hidden: false,
+    canHide: false,
+    canDelete: false,
+    patient: "Ann Lee",
+    name: "norfloxacin 400mg TAB",
+    form: "400mg Tab",
+    detail: "400mg Tab • 1 repeat left • Paper prescription",
+    tags: [],
+    paper: true,
+  };
+  const details: ScriptDetails = {
+    form: "Tab",
+    suppliesLeft: "4",
+    quantity: "30",
+    strength: "400mg",
+    route: "Oral",
+    prescriber: "Darlene Crawford",
+    clinic: null,
+    issueDate: "2026-03-19",
+    expiryDate: "2027-03-19",
+    doctorNotes: "Take ONE tablet daily",
+    personalNotes: null,
+  };
+
+  it("shows a paper prescription in place of the QR code, with its token", () => {
+    render(<ScriptDetail script={base} details={details} />);
+    expect(screen.getByText("Paper Prescription")).toBeInTheDocument();
+    expect(
+      screen.getByText("Physical copy required when dispensing."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Token: 21KR3297P18FCJM791")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /QR code/ })).toBeNull();
+  });
+
+  it("says a script that is no longer active cannot be dispensed", () => {
+    render(
+      <ScriptDetail
+        script={{
+          ...base,
+          status: "other",
+          statusText: "Disabled",
+          paper: false,
+        }}
+        details={details}
+      />,
+    );
+    expect(
+      screen.getByText("This script is disabled and cannot be dispensed."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Paper Prescription")).toBeNull();
+    expect(screen.getByText("Token: 21KR3297P18FCJM791")).toBeInTheDocument();
+  });
+
+  it("names the notes Prescriber's Notes and shows numbers without units", () => {
+    render(<ScriptDetail script={base} details={details} />);
+    expect(screen.getByText("Prescriber’s Notes")).toBeInTheDocument();
+    expect(screen.queryByText("Doctor’s Notes")).toBeNull();
+    expect(screen.getByText("Tab")).toBeInTheDocument();
   });
 });
 

@@ -41,6 +41,8 @@ import { SecurityShield } from "./security-shield";
 const DETAIL_ICON = {
   tablet: "/icons/scripts/detail/tablet.svg",
   personalNotes: "/icons/scripts/detail/personal-notes.svg",
+  paper: "/icons/scripts/detail/paper.svg",
+  notDispensable: "/icons/scripts/detail/not-dispensable.svg",
   doctorNotes: "/icons/scripts/detail/doctor-notes.svg",
   information: "/icons/scripts/detail/information.svg",
   edit: "/icons/scripts/detail/edit.svg",
@@ -250,9 +252,37 @@ export function ScriptDetail(props: ScriptDetailProps) {
   );
 }
 
+function TopNotice({
+  icon,
+  title,
+  text,
+}: {
+  icon: string;
+  title?: string;
+  text: string;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-[15px]">
+      <Icon src={icon} size={44} />
+      <div className="flex flex-col items-center gap-1 text-secondary-500">
+        {title && <span className="text-subtitle-18-bold">{title}</span>}
+        <span className="text-body-14">{text}</span>
+      </div>
+    </div>
+  );
+}
+
 function TokenCards({ script, hidden }: { script: Script; hidden: boolean }) {
   return (
     <div className="flex flex-col gap-4">
+      {script.status !== "active" && (
+        <Card className="items-center">
+          <TopNotice
+            icon={DETAIL_ICON.notDispensable}
+            text={`This script is ${statusLabel(script).toLowerCase()} and cannot be dispensed.`}
+          />
+        </Card>
+      )}
       <Card>
         <CardHead
           icon={DETAIL_ICON.information}
@@ -311,7 +341,23 @@ function MedicationCards({
             </div>
           </div>
         ) : (
-          <div className="text-secondary-500">{token}</div>
+          <div className="flex flex-col items-center gap-[15px] text-center text-secondary-500">
+            {script.status !== "active" ? (
+              <TopNotice
+                icon={DETAIL_ICON.notDispensable}
+                text={`This script is ${statusLabel(script).toLowerCase()} and cannot be dispensed.`}
+              />
+            ) : (
+              script.paper && (
+                <TopNotice
+                  icon={DETAIL_ICON.paper}
+                  title="Paper Prescription"
+                  text="Physical copy required when dispensing."
+                />
+              )
+            )}
+            {token}
+          </div>
         )}
         {hidden && <HiddenBanner />}
       </Card>
@@ -337,7 +383,7 @@ function MedicationCards({
       />
 
       <Card>
-        <CardHead icon={DETAIL_ICON.doctorNotes} title="Doctor’s Notes" />
+        <CardHead icon={DETAIL_ICON.doctorNotes} title="Prescriber’s Notes" />
         <div className="flex flex-col gap-0.5 text-body-14 whitespace-pre-wrap text-secondary-900">
           {lines(details.doctorNotes, "—").map((line, index) => (
             <p key={index}>{line}</p>

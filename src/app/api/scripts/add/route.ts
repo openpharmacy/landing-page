@@ -5,7 +5,11 @@ import {
   scriptTokenSchema,
 } from "@/features/scripts/model/validation";
 import { ApiError } from "@/lib/api/errors";
-import { addScriptByToken, fetchEscripts } from "@/lib/api/op/scripts";
+import {
+  addScriptByToken,
+  deleteScript,
+  fetchEscripts,
+} from "@/lib/api/op/scripts";
 
 import { scriptsRoute } from "../handler";
 
@@ -22,5 +26,19 @@ export function POST(request: Request) {
       });
     }
     await addScriptByToken(session, token);
+    const added = (
+      await fetchEscripts(session, { withheld: true })
+    ).scripts.find((s) => normaliseToken(s.prescription_dspid) === token);
+    const status = added?.prescription_status?.trim().toLowerCase();
+    if (added && status !== "active") {
+      await deleteScript(session, added.prescription_dspid).catch((error) => {
+        console.error("Deleting a script that is not active failed", error);
+      });
+      throw new ApiError({
+        message: `This script is ${status || "not active"} and cannot be added.`,
+        status: 422,
+        code: "inactive",
+      });
+    }
   });
 }

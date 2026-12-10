@@ -49,6 +49,8 @@ import { POST as connect } from "./connect-asl/route";
 import { POST as remove } from "./delete/route";
 import { POST as hide } from "./hide/route";
 import { POST as note } from "./note/route";
+import { fetchEscripts, type ApiScript } from "@/lib/api/op/scripts";
+import { getSession } from "@/lib/auth/session";
 import { GET as reauth } from "../auth/expired/route";
 
 const SCRIPTS = sample.scripts;
@@ -196,6 +198,96 @@ describe("POST /api/scripts/add", () => {
     expect(calls(ESCRIPTS)).toHaveLength(2);
     expect(calls(EXCHANGE)).toEqual([]);
     expect(calls("/government/v1/barcode/medication-request")).toEqual([]);
+  });
+});
+
+describe("POST /api/scripts/add: only active scripts", () => {
+  const ADD = "/government/v1/barcode/medication-request";
+  const TOKEN = "21KR3297P18FCJM791";
+  const stored = (status: string): ApiScript => ({
+    ...BARCODE,
+    prescription_dspid: TOKEN,
+    prescription_status: status,
+    authored_on: null,
+    medication_name: null,
+    patient_first_name: null,
+    patient_last_name: null,
+  });
+
+  it("deletes a script that is not active again and says its status", async () => {
+    let list = [...SCRIPTS] as ApiScript[];
+    api.routes[ESCRIPTS] = () => ({ ...sample, uid: "u-1", scripts: list });
+    api.routes[ADD] = () => {
+      list = [...SCRIPTS, stored("cancelled")];
+      return { detail: "ok" };
+    };
+    api.routes["/user/v1/script/delete"] = () => ({ detail: "deleted" });
+    const res = await add(post({ token: TOKEN }));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({
+      error: "This script is cancelled and cannot be added.",
+    });
+    expect(calls("/user/v1/script/delete").map((c) => c.body)).toEqual([
+      { scid: TOKEN },
+    ]);
+  });
+
+  it("keeps an active script", async () => {
+    let list = [...SCRIPTS] as ApiScript[];
+    api.routes[ESCRIPTS] = () => ({ ...sample, uid: "u-1", scripts: list });
+    api.routes[ADD] = () => {
+      list = [...SCRIPTS, { ...stored("active"), medication_name: "x" }];
+      return { detail: "ok" };
+    };
+    const res = await add(post({ token: TOKEN }));
+    expect(res.status).toBe(200);
+    expect(calls("/user/v1/script/delete")).toEqual([]);
+  });
+
+  it("lets a withheld script be added again, which removes it", async () => {
+    api.routes[ESCRIPTS] = () => ({
+      ...sample,
+      uid: "u-1",
+      scripts: [...SCRIPTS, stored("expired")],
+    });
+    api.routes[ADD] = () => ({ detail: "ok" });
+    api.routes["/user/v1/script/delete"] = () => ({ detail: "deleted" });
+    const res = await add(post({ token: TOKEN }));
+    expect(res.status).toBe(422);
+    expect(calls("/user/v1/script/delete")).toHaveLength(1);
+  });
+});
+
+describe("fetchEscripts", () => {
+  it("withholds a script added by its token that is not active and has no data", async () => {
+    const withheld = {
+      ...BARCODE,
+      prescription_dspid: "21KRWITHHELD000001",
+      prescription_status: "ceased",
+      medication_name: null,
+    };
+    const inactiveButComplete = {
+      ...BARCODE,
+      prescription_dspid: "21KRCOMPLETE000001",
+      prescription_status: "expired",
+    };
+    const aslInactive = {
+      ...ASL,
+      prescription_status: "ceased",
+      authored_on: null,
+    };
+    api.routes[ESCRIPTS] = () => ({
+      ...sample,
+      uid: "u-1",
+      scripts: [withheld, inactiveButComplete, aslInactive],
+    });
+    const session = await getSession();
+    const tokens = (await fetchEscripts(session!)).scripts.map(
+      (s) => s.prescription_dspid,
+    );
+    expect(tokens).toEqual(["21KRCOMPLETE000001", ASL.prescription_dspid]);
+    const all = await fetchEscripts(session!, { withheld: true });
+    expect(all.scripts).toHaveLength(3);
   });
 });
 

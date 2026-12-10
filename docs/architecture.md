@@ -41,7 +41,7 @@ the page sends the user to sign in.
 | `op_session`          | ID token                                                 | 30 days, or the browser session (Remember me) |
 | `op_refresh`          | refresh token                                            | same                                          |
 | `op_uid`              | user id                                                  | same                                          |
-| `op_user`             | name, email, email verified                              | same                                          |
+| `op_user`             | name, email, email verified, sign-in method              | same                                          |
 | `op_remember`         | `1`, or `0` when Remember me was unticked                | same                                          |
 | `op_active`           | when the user was last active (ms)                       | same                                          |
 | `op_last_user`        | name and email, for the quick login                      | 400 days, or the browser session              |
@@ -58,6 +58,10 @@ or deactivating the account also clears those two. An email sign-in with
 `op_remembered_email`, and the email sign-in form starts with that email and
 the box ticked; unticked, it is deleted. Sign-up, Google/Apple and a sign-in on
 the phone layout (it has no Remember me box) keep 30 days.
+
+After a Google or Apple sign-in (the method in `op_user`), Account has no
+Change Password and Edit Profile keeps the email as it is: both need a
+password, which that sign-in never asked for.
 
 Every sign-in, and the "Log In" at the end of sign-up, opens Home. The
 `?next=` that the proxy and the pages add on the way to sign-in is not
@@ -79,8 +83,9 @@ followed afterwards.
 ## Idle sign-out
 
 Every session ends after `OP_IDLE_TIMEOUT_MINUTES` (default 15) without
-activity, "Remember me" included: Remember me only keeps the email for the
-next sign-in (`op_remembered_email`) and the quick login's `op_last_user`.
+activity, "Remember me" included: Remember me only lets the cookies outlive
+the browser and keeps the email for the next sign-in (`op_remembered_email`)
+and the quick login's `op_last_user`.
 
 - `op_active` holds the time of the last activity. Sign-in, sign-up,
   Google/Apple and a password or email change write it. The proxy renews it
@@ -94,9 +99,10 @@ next sign-in (`op_remembered_email`) and the quick login's `op_last_user`.
   page counts it instead: `IdleSignOut` (`features/auth`, mounted by the root
   layout for a signed-in user) listens for pointer, key, wheel, scroll, touch
   and Back/Forward, shares the time with the other tabs through localStorage
-  (`op_last_activity`), and posts `/api/auth/activity` at most once a minute
-  while the user is active (every half limit for a limit under two minutes,
-  as in tests).
+  (`op_last_activity`; `localStore()` drops a refused read or write instead
+  of throwing, since this runs on every signed-in page), and posts
+  `/api/auth/activity` at most once a minute while the user is active (every
+  half limit for a limit under two minutes, as in tests).
 - At the limit the page loads `/api/auth/expired?reason=idle&next=<page>`,
   which clears the cookies and goes on to `/sign-in?next=<page>&reason=idle`,
   which says why. It checks again when the tab is shown or focused, because
@@ -117,7 +123,9 @@ it). `POST /api/auth/google/code` exchanges the code with Google (redirect
 URI `postmessage`) for the ID token and signs in exactly as
 `/api/auth/google` does; that token has no nonce, which the API does not
 require. Without the secret the pages show Google's own button, which gives
-the ID token directly. The code and the tokens are never logged.
+the ID token directly; it is drawn in English for every visitor
+(`locale: "en"`), not in the browser's language. The code and the tokens are
+never logged.
 
 ## Scripts and the ASL
 
@@ -126,10 +134,11 @@ maps it for the pages (`features/scripts/model`). A script page is opened by
 an opaque id (the first 16 hex characters of the SHA-256 of the token), so
 tokens never appear in URLs. The QR code is drawn on the server as SVG.
 
-Only an active eScript (`etp_tag` true) shows its QR code, View QR-Code and
-Share (the ADHA rule); a paper prescription never does, and the page keeps
-its token as text. View QR-Code on My Scripts opens the script's page with
-`?qr=1`, which opens the QR popup and is then dropped from the address.
+Only an eScript (`etp_tag` true) with the status Active shows its QR code,
+View QR-Code and Share (the ADHA rule); a paper or inactive script never
+does, and the page keeps its token as text. View QR-Code on My Scripts
+opens the script's page with `?qr=1`, which opens the QR popup and is then
+dropped from the address.
 
 ASL calls need a MySL token from `/government/v1/token-exchange`. It is kept
 in `op_mysl` until 2 minutes before it expires. If MySL refuses it, a new one
@@ -217,7 +226,7 @@ refill cards come from the API.
 
 | Path                  | What                                                                                            |
 | --------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/app/(marketing)` | landing page and the signed-in Home                                                             |
+| `src/app/(marketing)` | landing page, signed-in Home, Terms of Use, Privacy Policy (text in `features/legal/data`)      |
 | `src/app/(auth)`      | sign-in, sign-up, forgot password, and the hidden PIN, biometric and splash screens             |
 | `src/app/(store)`     | My Scripts, Account, Help Center, and the hidden Med Scheduler and Compliance                   |
 | `src/app/api`         | the site's server routes: `auth`, `account`, `scripts`, `app`, `preview`                        |
