@@ -201,13 +201,16 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-0.5 transition-colors",
+        "group flex items-center gap-0.5 transition-colors",
         active
           ? "text-caption-12-bold text-info-500"
           : "text-caption-12 text-secondary-900 hover:text-info-500",
       )}
     >
-      <NavGlyph glyph={active ? item.activeIcon : item.icon} />
+      <NavGlyph
+        glyph={active ? item.activeIcon : item.icon}
+        hoverTint={!active}
+      />
       {item.label}
     </Link>
   );
