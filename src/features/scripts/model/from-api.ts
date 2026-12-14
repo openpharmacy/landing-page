@@ -137,7 +137,7 @@ export function toScript(api: ApiScript, ctx: MappingContext): Script {
       .filter(Boolean)
       .join(" • "),
     paper,
-    tags: [],
+    tags: api.tags ?? [],
     expiresOn,
     expiry:
       expiresOn && base.status === "active"

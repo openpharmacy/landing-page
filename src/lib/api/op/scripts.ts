@@ -90,6 +90,7 @@ export type ApiScript = {
   practitioner_medicare_prescriber_number: Text;
   extra: Record<string, unknown> | null;
   prior_prescription_dspid: Text;
+  tags?: string[];
 };
 
 export type Escripts = {
@@ -372,6 +373,15 @@ export function updateScriptNote(
     "/government/v1/mysl/update-scid-note",
     post(session, { scid, notes }),
   );
+}
+
+export function updateScriptTags(
+  session: Session,
+  scid: string,
+  tags: string[],
+): Promise<Message> {
+  if (isMockingEnabled) return mock.setTags(session.uid, scid, tags);
+  return opRequest("/user/v1/script/tags", post(session, { scid, tags }));
 }
 
 export function deleteScript(session: Session, scid: string): Promise<Message> {

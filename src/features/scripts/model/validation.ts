@@ -68,3 +68,21 @@ export const aslSetupSchema = z.object({
 export type AslSetup = z.infer<typeof aslSetupSchema>;
 
 export const NOTES_MAX = 500;
+
+export const TAGS_MAX = 10;
+export const TAG_MAX_LENGTH = 30;
+
+export const normaliseTag = (value: string) => value.trim().toLowerCase();
+
+export const tagsSchema = z
+  .array(
+    z
+      .string()
+      .transform(normaliseTag)
+      .refine(
+        (tag) => tag.length <= TAG_MAX_LENGTH,
+        `A tag can be up to ${TAG_MAX_LENGTH} characters`,
+      ),
+  )
+  .transform((tags) => [...new Set(tags.filter(Boolean))])
+  .refine((tags) => tags.length <= TAGS_MAX, `Up to ${TAGS_MAX} tags`);

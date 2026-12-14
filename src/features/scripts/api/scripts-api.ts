@@ -53,3 +53,6 @@ export const deleteScript = (id: string) => scriptsRequest("delete", { id });
 
 export const saveNotes = (id: string, notes: string) =>
   scriptsRequest("note", { id, notes });
+
+export const saveTags = (id: string, tags: string[]) =>
+  scriptsRequest("tags", { id, tags });

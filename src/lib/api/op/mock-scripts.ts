@@ -226,6 +226,7 @@ export async function escripts(session: Session): Promise<Escripts> {
   const added = store.get(SCRIPTS_ADDED_COOKIE)?.value === "1";
   const hidden = await storedIds(HIDDEN_COOKIE, session.uid);
   const deleted = await storedIds(DELETED_COOKIE, session.uid);
+  const tags = await scriptTags(session.uid);
   return {
     uid: session.uid,
     email: session.profile.email,
@@ -233,11 +234,13 @@ export async function escripts(session: Session): Promise<Escripts> {
     surname: session.profile.surname,
     scripts: mockScripts(connected, added)
       .filter((s) => !deleted.includes(scriptId(s.prescription_dspid)))
-      .map((s) =>
-        hidden.includes(scriptId(s.prescription_dspid))
-          ? { ...s, is_hidden: true }
-          : s,
-      ),
+      .map((s) => ({
+        ...s,
+        ...(hidden.includes(scriptId(s.prescription_dspid)) && {
+          is_hidden: true,
+        }),
+        tags: tags[s.prescription_dspid] ?? [],
+      })),
     patient_id: connected ? "demo-patient" : null,
   };
 }
@@ -324,4 +327,32 @@ export async function addScriptByToken(code: string) {
 
 export async function ok() {
   return null;
+}
+
+const TAGS_COOKIE = "op_mock_tags";
+
+export async function scriptTags(
+  uid: string,
+): Promise<Record<string, string[]>> {
+  const raw = (await cookies()).get(TAGS_COOKIE)?.value ?? "";
+  const at = raw.indexOf(":");
+  if (at < 0 || raw.slice(0, at) !== uid) return {};
+  try {
+    return JSON.parse(raw.slice(at + 1)) as Record<string, string[]>;
+  } catch {
+    return {};
+  }
+}
+
+export async function setTags(uid: string, scid: string, tags: string[]) {
+  const all = await scriptTags(uid);
+  if (tags.length) all[scid] = tags;
+  else delete all[scid];
+  (await cookies()).set(TAGS_COOKIE, `${uid}:${JSON.stringify(all)}`, {
+    path: "/",
+    maxAge: ONE_WEEK,
+    sameSite: "lax",
+    httpOnly: true,
+  });
+  return { detail: "Tags were successfully updated" };
 }

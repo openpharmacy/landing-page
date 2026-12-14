@@ -181,21 +181,26 @@ describe("personal notes", () => {
     doctorNotes: null,
     personalNotes: "Old note",
   };
-  const edit = (text: string) => {
+  const open = (tags: string[] = []) => {
     render(
       <ScriptDetail
-        script={script}
+        script={{ ...script, tags }}
         details={details}
         qr={{ size: 1, path: "M0 0h1v1h-1z" }}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Edit notes" }));
-    fireEvent.change(screen.getByLabelText("Personal notes"), {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit notes and tags" }),
+    );
+  };
+  const edit = (text: string) => {
+    open();
+    fireEvent.change(screen.getByLabelText("Add Note"), {
       target: { value: text },
     });
   };
 
-  it("saves by the script's opaque id and shows the saved text", async () => {
+  it("saves the note by the script's opaque id and shows the saved text", async () => {
     answer(200, { ok: true });
     edit("  Take with food ");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -209,23 +214,107 @@ describe("personal notes", () => {
       },
     ]);
     expect(refresh).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("keeps the editor open with the API's message when saving fails", async () => {
+  it("adds tags with Enter or a comma, lower-cased, and saves only the tags", async () => {
+    answer(200, { ok: true });
+    open(["diabetes"]);
+    const field = screen.getByLabelText("Add Tag");
+    fireEvent.change(field, { target: { value: "Twice-Daily" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    fireEvent.change(field, { target: { value: "with-food, diabetes" } });
+    fireEvent.keyDown(field, { key: "," });
+    fireEvent.click(screen.getByRole("button", { name: "Remove diabetes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText("twice-daily")).toBeInTheDocument();
+    expect(sent()).toEqual([
+      {
+        url: "/api/scripts/tags",
+        body: { id: "0123456789abcdef", tags: ["twice-daily", "with-food"] },
+      },
+    ]);
+  });
+
+  it("keeps the dialog open with the API's message when saving fails", async () => {
     answer(404, { error: "Script not Found" });
     edit("New note");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Script not Found")).toBeInTheDocument();
-    expect(screen.getByLabelText("Personal notes")).toHaveValue("New note");
+    expect(screen.getByLabelText("Add Note")).toHaveValue("New note");
   });
 
-  it("takes the user back to the text when Edit notes is pressed while editing", () => {
-    edit("Half typed");
-    screen.getByRole("button", { name: "Edit notes" }).focus();
-    fireEvent.click(screen.getByRole("button", { name: "Edit notes" }));
-    const field = screen.getByLabelText("Personal notes");
-    expect(field).toHaveValue("Half typed");
-    expect(field).toHaveFocus();
+  it("makes chips from a pasted comma list, however long", () => {
+    open();
+    const list =
+      "morning, evening, with-food, important, diabetes, cholesterol";
+    fireEvent.change(screen.getByLabelText("Add Tag"), {
+      target: { value: list + "," },
+    });
+    expect(
+      within(screen.getByRole("list", { name: "Tags" }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(list.split(", "));
+    expect(screen.getByLabelText("Add Tag")).toHaveValue("");
+  });
+
+  it("sends nothing while a tag is too long", () => {
+    edit("New note");
+    fireEvent.change(screen.getByLabelText("Add Tag"), {
+      target: { value: "x".repeat(31) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "A tag can be up to 30 characters",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the saved note when only the tags fail", async () => {
+    answer(200, { ok: true });
+    answer(404, { error: "Script not Found" });
+    edit("New note");
+    fireEvent.change(screen.getByLabelText("Add Tag"), {
+      target: { value: "morning" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText(
+        "Your note was saved, but not the tags: Script not Found",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("New note", { selector: "p" })).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("moves focus into the dialog and back to Edit on close", () => {
+    render(
+      <ScriptDetail
+        script={script}
+        details={details}
+        qr={{ size: 1, path: "M0 0h1v1h-1z" }}
+      />,
+    );
+    const editButton = screen.getByRole("button", {
+      name: "Edit notes and tags",
+    });
+    editButton.focus();
+    fireEvent.click(editButton);
+    expect(screen.getByRole("dialog")).toContainElement(
+      document.activeElement as HTMLElement,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" })[1]);
+    expect(document.activeElement).toBe(editButton);
+  });
+
+  it("turns the current line into a bullet", () => {
+    edit("Take with food");
+    fireEvent.click(screen.getByRole("button", { name: "Bulleted list" }));
+    expect(screen.getByLabelText("Add Note")).toHaveValue("• Take with food");
   });
 
   it("sends nothing on Cancel", () => {

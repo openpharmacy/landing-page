@@ -49,6 +49,7 @@ import { POST as connect } from "./connect-asl/route";
 import { POST as remove } from "./delete/route";
 import { POST as hide } from "./hide/route";
 import { POST as note } from "./note/route";
+import { POST as tags } from "./tags/route";
 import { fetchEscripts, type ApiScript } from "@/lib/api/op/scripts";
 import { getSession } from "@/lib/auth/session";
 import { GET as reauth } from "../auth/expired/route";
@@ -602,6 +603,47 @@ describe("POST /api/scripts/note", () => {
       error: "Notes can be up to 500 characters",
     });
     expect(api.calls).toEqual([]);
+  });
+});
+
+describe("POST /api/scripts/tags", () => {
+  const TAGS = "/user/v1/script/tags";
+
+  it("sends the cleaned tags on the script's token; an empty list clears them", async () => {
+    api.routes[TAGS] = () => ({ detail: "Tags were successfully updated" });
+    const id = scriptId(BARCODE.prescription_dspid);
+    expect(
+      (
+        await tags(
+          post({ id, tags: [" Diabetes", "with-food", "diabetes", ""] }),
+        )
+      ).status,
+    ).toBe(200);
+    expect((await tags(post({ id, tags: [] }))).status).toBe(200);
+    expect(calls(TAGS).map((c) => c.body)).toEqual([
+      { scid: "21KR32J3Y51XKM1XK7", tags: ["diabetes", "with-food"] },
+      { scid: "21KR32J3Y51XKM1XK7", tags: [] },
+    ]);
+  });
+
+  it("refuses more than 10 tags or a tag over 30 characters", async () => {
+    const id = scriptId(BARCODE.prescription_dspid);
+    const many = await tags(
+      post({ id, tags: [...Array(11).keys()].map(String) }),
+    );
+    expect(many.status).toBe(400);
+    expect(await many.json()).toEqual({ error: "Up to 10 tags" });
+    const long = await tags(post({ id, tags: ["x".repeat(31)] }));
+    expect(long.status).toBe(400);
+    expect(await long.json()).toEqual({
+      error: "A tag can be up to 30 characters",
+    });
+    expect(calls(TAGS)).toEqual([]);
+  });
+
+  it("answers 404 for an id the user does not have", async () => {
+    const res = await tags(post({ id: "0123456789abcdef", tags: ["a"] }));
+    expect(res.status).toBe(404);
   });
 });
 

@@ -102,6 +102,13 @@ describe("dates", () => {
 });
 
 describe("toScript", () => {
+  it("takes the user's tags from the script, none when the API sends none", () => {
+    expect(
+      medication({ ...CHART, tags: ["diabetes", "with-food"] }).tags,
+    ).toEqual(["diabetes", "with-food"]);
+    expect(medication({ ...CHART, tags: undefined }).tags).toEqual([]);
+  });
+
   it("maps an ASL chart-based script", () => {
     expect(toScript(CHART, ctx)).toEqual({
       kind: "medication",

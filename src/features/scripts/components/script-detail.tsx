@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ExpiryInfo } from "@/components/ui/expiry-info";
@@ -13,7 +13,6 @@ import { useShowHidden } from "@/providers/hidden-screens";
 import {
   deleteScript,
   errorText,
-  saveNotes,
   setScriptArchived,
   setScriptHidden,
 } from "../api/scripts-api";
@@ -27,10 +26,10 @@ import {
   type ScriptStatus,
   type TokenOnlyScript,
 } from "../model/script";
-import { NOTES_MAX } from "../model/validation";
 import { BackCircle } from "./back-circle";
 import { HiddenBanner } from "./hidden-banner";
 import { useHideConfirm } from "./hide-script-modal";
+import { NotesTagsDialog } from "./notes-tags-dialog";
 import { QrModal } from "./qr-modal";
 import { ScriptActionsMenu } from "./script-actions-menu";
 import { DeleteScriptModal } from "./script-dialogs";
@@ -426,7 +425,7 @@ const lines = (text: string | null, empty?: string) => {
 
 function PersonalNotes({
   scriptId,
-  tags,
+  tags: initialTags,
   initial,
 }: {
   scriptId: string;
@@ -435,26 +434,8 @@ function PersonalNotes({
 }) {
   const router = useRouter();
   const [notes, setNotes] = useState(initial ?? "");
-  const [draft, setDraft] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const textarea = useRef<HTMLTextAreaElement>(null);
-
-  async function save() {
-    if (draft === null) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await saveNotes(scriptId, draft);
-      setNotes(draft.trim());
-      setDraft(null);
-      router.refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the notes");
-    } finally {
-      setSaving(false);
-    }
-  }
+  const [tags, setTags] = useState(initialTags);
+  const [editing, setEditing] = useState(false);
 
   return (
     <Card>
@@ -464,16 +445,9 @@ function PersonalNotes({
         right={
           <button
             type="button"
-            aria-label="Edit notes"
-            aria-expanded={draft !== null}
-            onClick={() => {
-              if (draft !== null) {
-                textarea.current?.focus();
-                return;
-              }
-              setDraft(notes);
-              setError(null);
-            }}
+            aria-label="Edit notes and tags"
+            aria-haspopup="dialog"
+            onClick={() => setEditing(true)}
             className="flex size-14 items-center justify-center rounded-card transition-colors hover:bg-bg-app"
           >
             <Icon src={DETAIL_ICON.edit} size={24} />
@@ -492,51 +466,30 @@ function PersonalNotes({
           ))}
         </div>
       )}
-      {draft === null ? (
-        lines(notes).length > 0 && (
-          <div className="flex flex-col gap-4 text-body-14 text-secondary-900">
-            {lines(notes).map((line, index) => (
-              <p key={index}>{line}</p>
-            ))}
-          </div>
-        )
-      ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <textarea
-              ref={textarea}
-              aria-label="Personal notes"
-              value={draft}
-              maxLength={NOTES_MAX}
-              rows={4}
-              autoFocus
-              aria-invalid={Boolean(error)}
-              onChange={(event) => setDraft(event.target.value)}
-              className="flex w-full resize-y rounded-control border border-input bg-white px-[11px] py-[15px] text-body-16-bold text-secondary-900 transition-colors outline-none placeholder:font-normal placeholder:text-[#9EB6C9] focus-visible:border-info-500 focus-visible:ring-2 focus-visible:ring-info-500/30 aria-invalid:border-error-500"
-            />
-            {error && (
-              <p role="alert" className="text-caption-12 text-error-500">
-                {error}
-              </p>
-            )}
-          </div>
-          <div className="flex justify-end gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={saving}
-              onClick={() => {
-                setDraft(null);
-                setError(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button type="button" disabled={saving} onClick={() => void save()}>
-              Save
-            </Button>
-          </div>
+      {lines(notes).length > 0 && (
+        <div className="flex flex-col gap-4 text-body-14 text-secondary-900">
+          {lines(notes).map((line, index) => (
+            <p key={index}>{line}</p>
+          ))}
         </div>
+      )}
+      {editing && (
+        <NotesTagsDialog
+          scriptId={scriptId}
+          initialNotes={notes}
+          initialTags={tags}
+          onClose={() => setEditing(false)}
+          onNotesSaved={(savedNotes) => {
+            setNotes(savedNotes);
+            router.refresh();
+          }}
+          onSaved={(savedNotes, savedTags) => {
+            setNotes(savedNotes);
+            setTags(savedTags);
+            setEditing(false);
+            router.refresh();
+          }}
+        />
       )}
     </Card>
   );
