@@ -14,6 +14,7 @@ import {
 } from "@/features/scripts/model/validation";
 
 import { saveNotes, saveTags } from "../api/scripts-api";
+import { toggleMark, type NoteMark } from "../model/note-format";
 
 const FIELD =
   "w-full rounded-control border border-input bg-white px-[11px] text-body-16 text-secondary-900 outline-none placeholder:text-[#9EB6C9] focus-within:border-info-500 focus-within:ring-2 focus-within:ring-info-500/30";
@@ -153,6 +154,23 @@ export function NotesTagsDialog({
     });
   }
 
+  function mark(kind: NoteMark) {
+    const area = noteRef.current;
+    if (!area) return;
+    const next = toggleMark(
+      notes,
+      area.selectionStart,
+      area.selectionEnd,
+      kind,
+    );
+    if (next.value.length > NOTES_MAX) return;
+    setNotes(next.value);
+    requestAnimationFrame(() => {
+      area.focus();
+      area.setSelectionRange(next.start, next.end);
+    });
+  }
+
   async function save() {
     const result = withTags(tags, tagInput);
     if (!result.tags) {
@@ -242,9 +260,23 @@ export function NotesTagsDialog({
                 className="min-h-0 w-full flex-1 resize-none bg-transparent outline-none placeholder:text-[#9EB6C9]"
               />
               <div className="flex h-6 shrink-0 items-center justify-between">
-                <Icon src={`${NOTES_ICON}/bold.svg`} size={24} />
-                <Icon src={`${NOTES_ICON}/italic.svg`} size={24} />
-                <Icon src={`${NOTES_ICON}/underline.svg`} size={24} />
+                {(
+                  [
+                    ["**", "Bold", "bold"],
+                    ["_", "Italic", "italic"],
+                    ["__", "Underline", "underline"],
+                  ] as const
+                ).map(([kind, label, icon]) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-label={label}
+                    className="flex transition-opacity hover:opacity-70"
+                    onClick={() => mark(kind)}
+                  >
+                    <Icon src={`${NOTES_ICON}/${icon}.svg`} size={24} />
+                  </button>
+                ))}
                 <button
                   type="button"
                   aria-label="Bulleted list"

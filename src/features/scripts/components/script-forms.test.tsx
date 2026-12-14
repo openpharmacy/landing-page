@@ -311,6 +311,19 @@ describe("personal notes", () => {
     expect(document.activeElement).toBe(editButton);
   });
 
+  it("makes the selected words bold and shows them bold after saving", async () => {
+    answer(200, { ok: true });
+    edit("Take with food");
+    const area = screen.getByLabelText("Add Note") as HTMLTextAreaElement;
+    area.setSelectionRange(5, 14);
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+    expect(area).toHaveValue("Take **with food**");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const bold = await screen.findByText("with food", { selector: "span" });
+    expect(bold).toHaveClass("font-bold");
+    expect(sent()[0].body.notes).toBe("Take **with food**");
+  });
+
   it("turns the current line into a bullet", () => {
     edit("Take with food");
     fireEvent.click(screen.getByRole("button", { name: "Bulleted list" }));

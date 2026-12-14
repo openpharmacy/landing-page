@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ExpiryInfo } from "@/components/ui/expiry-info";
@@ -26,6 +26,7 @@ import {
   type ScriptStatus,
   type TokenOnlyScript,
 } from "../model/script";
+import { noteSpans } from "../model/note-format";
 import { BackCircle } from "./back-circle";
 import { HiddenBanner } from "./hidden-banner";
 import { useHideConfirm } from "./hide-script-modal";
@@ -469,7 +470,24 @@ function PersonalNotes({
       {lines(notes).length > 0 && (
         <div className="flex flex-col gap-4 text-body-14 text-secondary-900">
           {lines(notes).map((line, index) => (
-            <p key={index}>{line}</p>
+            <p key={index}>
+              {noteSpans(line).map((span, i) =>
+                span.bold || span.italic || span.underline ? (
+                  <span
+                    key={i}
+                    className={cn(
+                      span.bold && "font-bold",
+                      span.italic && "italic",
+                      span.underline && "underline",
+                    )}
+                  >
+                    {span.text}
+                  </span>
+                ) : (
+                  <Fragment key={i}>{span.text}</Fragment>
+                ),
+              )}
+            </p>
           ))}
         </div>
       )}
