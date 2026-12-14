@@ -193,11 +193,15 @@ describe("personal notes", () => {
       screen.getByRole("button", { name: "Edit notes and tags" }),
     );
   };
+  const note = () => screen.getByLabelText("Add Note");
+  const write = (html: string) => {
+    note().innerHTML = html;
+    fireEvent.input(note());
+  };
   const edit = (text: string) => {
     open();
-    fireEvent.change(screen.getByLabelText("Add Note"), {
-      target: { value: text },
-    });
+    note().textContent = text;
+    fireEvent.input(note());
   };
 
   it("saves the note by the script's opaque id and shows the saved text", async () => {
@@ -210,7 +214,7 @@ describe("personal notes", () => {
     expect(sent()).toEqual([
       {
         url: "/api/scripts/note",
-        body: { id: "0123456789abcdef", notes: "  Take with food " },
+        body: { id: "0123456789abcdef", notes: "  Take with food" },
       },
     ]);
     expect(refresh).toHaveBeenCalled();
@@ -244,7 +248,7 @@ describe("personal notes", () => {
     edit("New note");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Script not Found")).toBeInTheDocument();
-    expect(screen.getByLabelText("Add Note")).toHaveValue("New note");
+    expect(note()).toHaveTextContent("New note");
   });
 
   it("makes chips from a pasted comma list, however long", () => {
@@ -311,13 +315,49 @@ describe("personal notes", () => {
     expect(document.activeElement).toBe(editButton);
   });
 
-  it("makes the selected words bold and shows them bold after saving", async () => {
-    answer(200, { ok: true });
+  it("bolds with the browser's own command", () => {
+    const command = vi.fn();
+    document.execCommand = command;
     edit("Take with food");
-    const area = screen.getByLabelText("Add Note") as HTMLTextAreaElement;
-    area.setSelectionRange(5, 14);
     fireEvent.click(screen.getByRole("button", { name: "Bold" }));
-    expect(area).toHaveValue("Take **with food**");
+    expect(command).toHaveBeenCalledWith("bold");
+  });
+
+  it("pastes plain text, no longer than the room left", () => {
+    const command = vi.fn();
+    document.execCommand = command;
+    edit("x".repeat(495));
+    fireEvent.paste(note(), {
+      clipboardData: { getData: () => "1234567890" },
+    });
+    expect(command).toHaveBeenCalledWith("insertText", false, "12345");
+  });
+
+  it("focuses the note field from its label", () => {
+    open();
+    fireEvent.click(screen.getByText("Add Note"));
+    expect(document.activeElement).toBe(note());
+  });
+
+  it("opens a formatted note formatted", () => {
+    render(
+      <ScriptDetail
+        script={script}
+        details={{ ...details, personalNotes: "Take **with food**" }}
+        qr={{ size: 1, path: "M0 0h1v1h-1z" }}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit notes and tags" }),
+    );
+    expect(note().querySelector("b")).toHaveTextContent("with food");
+    expect(note()).not.toHaveTextContent("**");
+  });
+
+  it("saves bold words as marks and shows them bold", async () => {
+    answer(200, { ok: true });
+    open();
+    write("Take <b>with food</b>");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const bold = await screen.findByText("with food", { selector: "span" });
     expect(bold).toHaveClass("font-bold");
@@ -327,7 +367,7 @@ describe("personal notes", () => {
   it("turns the current line into a bullet", () => {
     edit("Take with food");
     fireEvent.click(screen.getByRole("button", { name: "Bulleted list" }));
-    expect(screen.getByLabelText("Add Note")).toHaveValue("• Take with food");
+    expect(note()).toHaveTextContent("• Take with food");
   });
 
   it("sends nothing on Cancel", () => {

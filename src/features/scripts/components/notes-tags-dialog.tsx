@@ -14,7 +14,7 @@ import {
 } from "@/features/scripts/model/validation";
 
 import { saveNotes, saveTags } from "../api/scripts-api";
-import { toggleMark, type NoteMark } from "../model/note-format";
+import { NoteEditor } from "./note-editor";
 
 const FIELD =
   "w-full rounded-control border border-input bg-white px-[11px] text-body-16 text-secondary-900 outline-none placeholder:text-[#9EB6C9] focus-within:border-info-500 focus-within:ring-2 focus-within:ring-info-500/30";
@@ -35,29 +35,6 @@ function withTags(
     next.push(tag);
   }
   return { tags: next };
-}
-
-function prefixLines(
-  text: string,
-  start: number,
-  end: number,
-  numbered: boolean,
-) {
-  const from = text.lastIndexOf("\n", start - 1) + 1;
-  const nextBreak = text.indexOf("\n", end);
-  const to = nextBreak < 0 ? text.length : nextBreak;
-  const lines = text
-    .slice(from, to)
-    .split("\n")
-    .map((line, i) => {
-      const bare = line.replace(/^(•\s|\d+\.\s)/, "");
-      return numbered ? `${i + 1}. ${bare}` : `• ${bare}`;
-    })
-    .join("\n");
-  return {
-    value: text.slice(0, from) + lines + text.slice(to),
-    caret: from + lines.length,
-  };
 }
 
 export function NotesTagsDialog({
@@ -81,7 +58,6 @@ export function NotesTagsDialog({
   const [tagInput, setTagInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const noteRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -137,41 +113,11 @@ export function NotesTagsDialog({
     }
   }
 
-  function list(numbered: boolean) {
-    const area = noteRef.current;
-    if (!area) return;
-    const { value, caret } = prefixLines(
-      notes,
-      area.selectionStart,
-      area.selectionEnd,
-      numbered,
-    );
-    if (value.length > NOTES_MAX) return;
-    setNotes(value);
-    requestAnimationFrame(() => {
-      area.focus();
-      area.setSelectionRange(caret, caret);
-    });
-  }
-
-  function mark(kind: NoteMark) {
-    const area = noteRef.current;
-    if (!area) return;
-    const next = toggleMark(
-      notes,
-      area.selectionStart,
-      area.selectionEnd,
-      kind,
-    );
-    if (next.value.length > NOTES_MAX) return;
-    setNotes(next.value);
-    requestAnimationFrame(() => {
-      area.focus();
-      area.setSelectionRange(next.start, next.end);
-    });
-  }
-
   async function save() {
+    if (notes.length > NOTES_MAX) {
+      setError(`A note can be up to ${NOTES_MAX} characters`);
+      return;
+    }
     const result = withTags(tags, tagInput);
     if (!result.tags) {
       setError(result.error);
@@ -245,55 +191,21 @@ export function NotesTagsDialog({
 
         <div className="flex flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pt-8 sm:px-6 sm:pt-2">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="script-note" className={LABEL}>
+            <Label
+              id="script-note-label"
+              className={LABEL}
+              onClick={() => document.getElementById("script-note")?.focus()}
+            >
               Add Note
             </Label>
             <div className={`${FIELD} flex h-[165px] flex-col gap-2 py-[15px]`}>
-              <textarea
+              <NoteEditor
                 id="script-note"
-                ref={noteRef}
-                value={notes}
-                maxLength={NOTES_MAX}
-                rows={3}
-                placeholder="Add a personal note about this medication..."
-                onChange={(event) => setNotes(event.target.value)}
-                className="min-h-0 w-full flex-1 resize-none bg-transparent outline-none placeholder:text-[#9EB6C9]"
+                labelledBy="script-note-label"
+                initial={initialNotes}
+                max={NOTES_MAX}
+                onChange={setNotes}
               />
-              <div className="flex h-6 shrink-0 items-center justify-between">
-                {(
-                  [
-                    ["**", "Bold", "bold"],
-                    ["_", "Italic", "italic"],
-                    ["__", "Underline", "underline"],
-                  ] as const
-                ).map(([kind, label, icon]) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    aria-label={label}
-                    className="flex transition-opacity hover:opacity-70"
-                    onClick={() => mark(kind)}
-                  >
-                    <Icon src={`${NOTES_ICON}/${icon}.svg`} size={24} />
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  aria-label="Bulleted list"
-                  className="flex transition-opacity hover:opacity-70"
-                  onClick={() => list(false)}
-                >
-                  <Icon src={`${NOTES_ICON}/list.svg`} size={24} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Numbered list"
-                  className="flex transition-opacity hover:opacity-70"
-                  onClick={() => list(true)}
-                >
-                  <Icon src={`${NOTES_ICON}/list-ol.svg`} size={24} />
-                </button>
-              </div>
             </div>
             <p className="text-caption-12 text-[#9EB6C9]">
               Enter the token exactly as shown.
