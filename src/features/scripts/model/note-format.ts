@@ -41,6 +41,30 @@ export function noteSpans(line: string, style: Style = {}): NoteSpan[] {
   ];
 }
 
+const LIST_MARK = /^(?:•|\d+\.)\s+/;
+
+export function plainMarker(spans: NoteSpan[]): NoteSpan[] {
+  let left = LIST_MARK.exec(spans.map((s) => s.text).join(""))?.[0].length;
+  if (!left) return spans;
+  const out: NoteSpan[] = [];
+  for (const span of spans) {
+    if (left <= 0) {
+      out.push(span);
+      continue;
+    }
+    const head = span.text.slice(0, left);
+    const rest = span.text.slice(head.length);
+    left -= head.length;
+    const last = out[out.length - 1];
+    if (last && same(last, {})) last.text += head;
+    else out.push({ text: head });
+    if (rest) out.push({ ...span, text: rest });
+  }
+  return out;
+}
+
+export const lineSpans = (line: string) => plainMarker(noteSpans(line));
+
 const same = (a: Style, b: Style) =>
   !a.bold === !b.bold &&
   !a.italic === !b.italic &&
@@ -59,6 +83,7 @@ export function noteText(spans: NoteSpan[]): string {
     });
   }
   return lines
+    .map(plainMarker)
     .map((line) =>
       line
         .map((span, i) => {
@@ -151,7 +176,7 @@ export function fillEditor(root: HTMLElement, note: string) {
   if (!note) return;
   for (const line of note.split("\n")) {
     const row = document.createElement("div");
-    const spans = noteSpans(line);
+    const spans = lineSpans(line);
     if (!spans.length) row.append(document.createElement("br"));
     for (const span of spans) {
       let node: Node = document.createTextNode(span.text);

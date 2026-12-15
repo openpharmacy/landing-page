@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { editorSpans, fillEditor, noteSpans, noteText } from "./note-format";
+import {
+  editorSpans,
+  fillEditor,
+  lineSpans,
+  noteSpans,
+  noteText,
+} from "./note-format";
 
 describe("noteSpans", () => {
   it("reads bold, italic and underline marks", () => {
@@ -146,5 +152,39 @@ describe("the note editor content", () => {
     fillEditor(root, "<img src=x onerror=alert(1)>");
     expect(root.querySelector("img")).toBeNull();
     expect(root.textContent).toBe("<img src=x onerror=alert(1)>");
+  });
+});
+
+describe("list markers", () => {
+  it("are never saved inside formatting", () => {
+    expect(
+      noteText([
+        { text: "• take after dinner", underline: true },
+        { text: "\n" },
+        { text: "12. ", bold: true },
+        { text: "one", bold: true },
+      ]),
+    ).toBe("• __take after dinner__\n12. **one**");
+  });
+
+  it("show plain when a stored note has them inside the marks", () => {
+    expect(lineSpans("**___• Take after dinner___**")).toEqual([
+      { text: "• " },
+      { text: "Take after dinner", bold: true, underline: true, italic: true },
+    ]);
+    expect(lineSpans("__2.__ two")).toEqual([{ text: "2. " }, { text: "two" }]);
+  });
+
+  it("leave lines that are not list items alone", () => {
+    expect(lineSpans("**•bold**")).toEqual([{ text: "•bold", bold: true }]);
+    expect(lineSpans("**2026.**")).toEqual([{ text: "2026.", bold: true }]);
+  });
+
+  it("are read plain from the editor", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<div><u>• take</u></div><div><b>3. one</b></div>";
+    expect(noteText(editorSpans(root))).toBe("• __take__\n3. **one**");
+    fillEditor(root, "__• take__");
+    expect(root.innerHTML).toBe("<div>• <u>take</u></div>");
   });
 });

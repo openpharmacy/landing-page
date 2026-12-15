@@ -26,7 +26,7 @@ import {
   type ScriptStatus,
   type TokenOnlyScript,
 } from "../model/script";
-import { noteSpans } from "../model/note-format";
+import { lineSpans } from "../model/note-format";
 import { BackCircle } from "./back-circle";
 import { HiddenBanner } from "./hidden-banner";
 import { useHideConfirm } from "./hide-script-modal";
@@ -471,7 +471,7 @@ function PersonalNotes({
         <div className="flex flex-col gap-4 text-body-14 text-secondary-900">
           {lines(notes).map((line, index) => (
             <p key={index}>
-              {noteSpans(line).map((span, i) =>
+              {lineSpans(line).map((span, i) =>
                 span.bold || span.italic || span.underline ? (
                   <span
                     key={i}

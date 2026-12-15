@@ -316,9 +316,15 @@ describe("personal notes", () => {
   });
 
   it("bolds the words around the caret up to the punctuation", () => {
-    const command = vi.fn();
+    const command = vi.fn((name: string) => {
+      if (name === "bold")
+        getSelection()!
+          .getRangeAt(0)
+          .surroundContents(document.createElement("b"));
+      return true;
+    });
     document.execCommand = command;
-    document.queryCommandState = () => true;
+    document.queryCommandState = () => false;
     open();
     write("<div>Take with food, twice a day.</div>");
     note().focus();
@@ -331,6 +337,30 @@ describe("personal notes", () => {
       "aria-pressed",
       "true",
     );
+    Reflect.deleteProperty(document, "queryCommandState");
+  });
+
+  it("formats the words of each line, never the list markers", () => {
+    const selected: string[] = [];
+    const picked = () => getSelection()!.getRangeAt(0);
+    document.execCommand = vi.fn((name: string) => {
+      if (name === "bold") {
+        selected.push(picked().toString());
+        picked().surroundContents(document.createElement("b"));
+      }
+      return true;
+    });
+    document.queryCommandState = () => false;
+    open();
+    write("<div>• alpha</div><div>2. beta</div>");
+    note().focus();
+    getSelection()!.selectAllChildren(note());
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+    expect(selected).toEqual(["alpha", "beta"]);
+    expect(note().innerHTML).toBe(
+      "<div>• <b>alpha</b></div><div>2. <b>beta</b></div>",
+    );
+    expect(getSelection()!.toString()).toContain("• alpha");
     Reflect.deleteProperty(document, "queryCommandState");
   });
 
