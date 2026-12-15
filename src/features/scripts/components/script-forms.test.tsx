@@ -364,6 +364,36 @@ describe("personal notes", () => {
     expect(sent()[0].body.notes).toBe("Take **with food**");
   });
 
+  it("starts the next item on Enter in a list", () => {
+    const command = vi.fn();
+    document.execCommand = command;
+    open();
+    write("<div>1. Test one</div>");
+    const text = note().querySelector("div")!.firstChild!;
+    getSelection()!.collapse(text, text.textContent!.length);
+    fireEvent.keyDown(note(), { key: "Enter" });
+    expect(command).toHaveBeenCalledWith("insertParagraph");
+    expect(command).toHaveBeenCalledWith("insertText", false, "2. ");
+  });
+
+  it("ends the list on Enter in an empty item", () => {
+    open();
+    write("<div>• Take with food</div><div>• </div>");
+    const empty = note().querySelectorAll("div")[1].firstChild!;
+    getSelection()!.collapse(empty, 2);
+    fireEvent.keyDown(note(), { key: "Enter" });
+    expect(note().querySelectorAll("div")[1]).toHaveTextContent(/^$/);
+  });
+
+  it("numbers on from the numbered line above", () => {
+    open();
+    write("<div>1. Test one</div><div>Test two</div>");
+    const second = note().querySelectorAll("div")[1].firstChild!;
+    getSelection()!.collapse(second, 0);
+    fireEvent.click(screen.getByRole("button", { name: "Numbered list" }));
+    expect(note().querySelectorAll("div")[1]).toHaveTextContent("2. Test two");
+  });
+
   it("turns the current line into a bullet", () => {
     edit("Take with food");
     fireEvent.click(screen.getByRole("button", { name: "Bulleted list" }));

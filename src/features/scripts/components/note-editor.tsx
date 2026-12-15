@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ClipboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from "react";
 
 import { Icon } from "@/components/ui/icon";
 
@@ -13,6 +19,68 @@ const FORMATS = [
   ["italic", "Italic"],
   ["underline", "Underline"],
 ] as const;
+
+const LIST_MARK = /^(•|\d+\.)\s+/;
+
+function markOf(row: Element | undefined) {
+  const text = (row?.textContent ?? "").replace(/\u00a0/g, " ");
+  return LIST_MARK.exec(text)?.[1] ?? null;
+}
+
+function caretLineText(root: HTMLElement) {
+  const selection = window.getSelection();
+  const node = selection?.rangeCount ? selection.anchorNode : null;
+  if (!node || !root.contains(node) || node === root) return "";
+  let top: Node = node;
+  while (top.parentNode && top.parentNode !== root) top = top.parentNode;
+  if (top instanceof HTMLElement && top.tagName === "DIV") {
+    return top.textContent ?? "";
+  }
+  let text = "";
+  for (let n: Node | null = top; n; n = n.previousSibling) {
+    if (n instanceof HTMLElement && n.tagName === "DIV") break;
+    text = (n.textContent ?? "") + text;
+  }
+  return text;
+}
+
+const firstText = (row: Element) =>
+  document
+    .createTreeWalker(row, NodeFilter.SHOW_TEXT)
+    .nextNode() as Text | null;
+
+function editorRows(root: HTMLElement) {
+  const selection = window.getSelection();
+  const live =
+    selection?.rangeCount && root.contains(selection.anchorNode)
+      ? selection.getRangeAt(0)
+      : null;
+  const saved = live && {
+    start: [live.startContainer, live.startOffset] as const,
+    end: [live.endContainer, live.endOffset] as const,
+  };
+  let loose: Node[] = [];
+  const flush = (before: Node | null) => {
+    if (!loose.length) return;
+    const row = document.createElement("div");
+    root.insertBefore(row, before);
+    row.append(...loose);
+    loose = [];
+  };
+  for (const node of [...root.childNodes]) {
+    if (node instanceof HTMLElement && node.tagName === "DIV") flush(node);
+    else loose.push(node);
+  }
+  flush(null);
+  if (!root.childNodes.length) root.append(document.createElement("div"));
+  let range: Range | null = null;
+  if (saved) {
+    range = document.createRange();
+    range.setStart(...saved.start);
+    range.setEnd(...saved.end);
+  }
+  return { rows: [...root.children] as HTMLElement[], range, selection };
+}
 
 export function NoteEditor({
   id,
@@ -73,52 +141,23 @@ export function NoteEditor({
     if (!root) return;
     root.focus();
     listed.current = true;
-    const selection = window.getSelection();
-    const live =
-      selection?.rangeCount && root.contains(selection.anchorNode)
-        ? selection.getRangeAt(0)
-        : null;
-    const saved = live && {
-      start: [live.startContainer, live.startOffset] as const,
-      end: [live.endContainer, live.endOffset] as const,
-    };
-    let loose: Node[] = [];
-    const flush = (before: Node | null) => {
-      if (!loose.length) return;
-      const row = document.createElement("div");
-      root.insertBefore(row, before);
-      row.append(...loose);
-      loose = [];
-    };
-    for (const node of [...root.childNodes]) {
-      if (node instanceof HTMLElement && node.tagName === "DIV") flush(node);
-      else loose.push(node);
-    }
-    flush(null);
-    if (!root.childNodes.length) root.append(document.createElement("div"));
-
-    const rows = [...root.children] as HTMLElement[];
-    let range: Range | null = null;
-    if (saved) {
-      range = document.createRange();
-      range.setStart(...saved.start);
-      range.setEnd(...saved.end);
-    }
+    const { rows, range, selection } = editorRows(root);
     let picked = range ? rows.filter((row) => range.intersectsNode(row)) : [];
     if (!picked.length) {
       const at =
         range && rows.find((row) => row.contains(range.startContainer));
       picked = [at ?? rows[rows.length - 1]];
     }
+    const above = markOf(rows[rows.indexOf(picked[0]) - 1]);
+    const start = numbered && above && above !== "•" ? Number(above) : 0;
     picked.forEach((row, i) => {
-      const prefix = numbered ? `${i + 1}. ` : "• ";
-      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-      const first = walker.nextNode() as Text | null;
+      const prefix = numbered ? `${start + i + 1}. ` : "• ";
+      const first = firstText(row);
       if (!first) {
         row.replaceChildren(document.createTextNode(prefix));
         return;
       }
-      first.data = prefix + first.data.replace(/^(•\s|\d+\.\s)/, "");
+      first.data = prefix + first.data.replace(LIST_MARK, "").trimStart();
     });
     const last = picked[picked.length - 1];
     if (last && selection) {
@@ -128,6 +167,47 @@ export function NoteEditor({
       selection.removeAllRanges();
       selection.addRange(caret);
     }
+    changed();
+  }
+
+  function enter(event: KeyboardEvent<HTMLDivElement>) {
+    if (
+      event.key !== "Enter" ||
+      event.shiftKey ||
+      event.nativeEvent.isComposing
+    )
+      return;
+    const root = ref.current;
+    if (!root || !LIST_MARK.test(caretLineText(root).replace(/\u00a0/g, " ")))
+      return;
+    const { rows, range } = editorRows(root);
+    const row = range && rows.find((r) => r.contains(range.startContainer));
+    const mark = markOf(row ?? undefined);
+    if (!row || !mark) return;
+    event.preventDefault();
+    const text = (row.textContent ?? "").replace(/\u00a0/g, " ");
+    if (!text.replace(LIST_MARK, "").trim()) {
+      row.replaceChildren(document.createElement("br"));
+      const caret = document.createRange();
+      caret.setStart(row, 0);
+      caret.collapse(true);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(caret);
+      changed();
+      return;
+    }
+    if (range) {
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    }
+    document.execCommand("insertParagraph");
+    document.execCommand(
+      "insertText",
+      false,
+      mark === "•" ? "• " : `${Number(mark) + 1}. `,
+    );
     changed();
   }
 
@@ -163,6 +243,7 @@ export function NoteEditor({
           suppressContentEditableWarning
           spellCheck
           onInput={changed}
+          onKeyDown={enter}
           onPaste={paste}
           className="h-full w-full overflow-y-auto break-words whitespace-pre-wrap outline-none"
         />
