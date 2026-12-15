@@ -179,21 +179,33 @@ export function NoteEditor({
     bold: false,
     italic: false,
     underline: false,
+    bullets: false,
+    numbers: false,
   });
 
+  function syncActive() {
+    const root = ref.current;
+    const node = window.getSelection()?.anchorNode;
+    if (!root || !node || !root.contains(node)) return;
+    const mark = LIST_MARK.exec(
+      caretLineText(root).replace(/\u00a0/g, " "),
+    )?.[1];
+    setActive({
+      bold: isOn("bold"),
+      italic: isOn("italic"),
+      underline: isOn("underline"),
+      bullets: mark === "•",
+      numbers: !!mark && mark !== "•",
+    });
+  }
+  const sync = useRef(syncActive);
   useEffect(() => {
-    function sync() {
-      const root = ref.current;
-      const node = window.getSelection()?.anchorNode;
-      if (!root || !node || !root.contains(node)) return;
-      setActive({
-        bold: isOn("bold"),
-        italic: isOn("italic"),
-        underline: isOn("underline"),
-      });
-    }
-    document.addEventListener("selectionchange", sync);
-    return () => document.removeEventListener("selectionchange", sync);
+    sync.current = syncActive;
+  });
+  useEffect(() => {
+    const onChange = () => sync.current();
+    document.addEventListener("selectionchange", onChange);
+    return () => document.removeEventListener("selectionchange", onChange);
   }, []);
 
   useEffect(() => {
@@ -253,16 +265,20 @@ export function NoteEditor({
         range && rows.find((row) => row.contains(range.startContainer));
       picked = [at ?? rows[rows.length - 1]];
     }
+    const isKind = (mark: string | null) =>
+      !!mark && (mark === "•") !== numbered;
+    const off = picked.every((row) => isKind(markOf(row)));
     const above = markOf(rows[rows.indexOf(picked[0]) - 1]);
     const start = numbered && above && above !== "•" ? Number(above) : 0;
     picked.forEach((row, i) => {
-      const prefix = numbered ? `${start + i + 1}. ` : "• ";
+      const prefix = off ? "" : numbered ? `${start + i + 1}. ` : "• ";
       const first = firstText(row);
       if (!first) {
         row.replaceChildren(document.createTextNode(prefix));
         return;
       }
       first.data = prefix + first.data.replace(LIST_MARK, "").trimStart();
+      if (!row.textContent) row.replaceChildren(document.createElement("br"));
     });
     const last = picked[picked.length - 1];
     if (last && selection) {
@@ -273,6 +289,7 @@ export function NoteEditor({
       selection.addRange(caret);
     }
     changed();
+    syncActive();
   }
 
   function enter(event: KeyboardEvent<HTMLDivElement>) {
@@ -314,6 +331,7 @@ export function NoteEditor({
       mark === "•" ? "• " : `${Number(mark) + 1}. `,
     );
     changed();
+    syncActive();
   }
 
   function paste(event: ClipboardEvent<HTMLDivElement>) {
@@ -375,7 +393,13 @@ export function NoteEditor({
         <button
           type="button"
           aria-label="Bulleted list"
-          className="flex text-secondary-500 transition-colors hover:text-info-500"
+          aria-pressed={active.bullets}
+          className={cn(
+            "flex rounded-[4px] transition-colors",
+            active.bullets
+              ? "bg-info-500/15 text-info-500"
+              : "text-secondary-500 hover:text-info-500",
+          )}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => list(false)}
         >
@@ -384,7 +408,13 @@ export function NoteEditor({
         <button
           type="button"
           aria-label="Numbered list"
-          className="flex text-secondary-500 transition-colors hover:text-info-500"
+          aria-pressed={active.numbers}
+          className={cn(
+            "flex rounded-[4px] transition-colors",
+            active.numbers
+              ? "bg-info-500/15 text-info-500"
+              : "text-secondary-500 hover:text-info-500",
+          )}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => list(true)}
         >
