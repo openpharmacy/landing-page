@@ -315,12 +315,23 @@ describe("personal notes", () => {
     expect(document.activeElement).toBe(editButton);
   });
 
-  it("bolds with the browser's own command", () => {
+  it("bolds the words around the caret up to the punctuation", () => {
     const command = vi.fn();
     document.execCommand = command;
-    edit("Take with food");
+    document.queryCommandState = () => true;
+    open();
+    write("<div>Take with food, twice a day.</div>");
+    note().focus();
+    const text = note().querySelector("div")!.firstChild!;
+    getSelection()!.collapse(text, 7);
     fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+    expect(getSelection()!.getRangeAt(0).toString()).toBe("Take with food");
     expect(command).toHaveBeenCalledWith("bold");
+    expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    Reflect.deleteProperty(document, "queryCommandState");
   });
 
   it("pastes plain text, no longer than the room left", () => {

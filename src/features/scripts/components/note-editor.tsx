@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 
-import { Icon } from "@/components/ui/icon";
+import { cn } from "@/lib/utils";
 
 import { editorSpans, fillEditor, noteText } from "../model/note-format";
 
@@ -82,6 +82,83 @@ function editorRows(root: HTMLElement) {
   return { rows: [...root.children] as HTMLElement[], range, selection };
 }
 
+const STOPS = /[.,;:!?]/;
+
+function pointAt(row: HTMLElement, offset: number): [Node, number] {
+  const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+  let seen = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const length = node.textContent?.length ?? 0;
+    if (offset <= seen + length) return [node, offset - seen];
+    seen += length;
+  }
+  return [row, row.childNodes.length];
+}
+
+function selectAroundCaret(root: HTMLElement): boolean {
+  const { rows, range, selection } = editorRows(root);
+  if (!range || !selection) return false;
+  const restore = () => {
+    selection.removeAllRanges();
+    selection.addRange(range);
+  };
+  const row = range.collapsed
+    ? rows.find((r) => r.contains(range.startContainer))
+    : undefined;
+  if (!row) {
+    restore();
+    return false;
+  }
+  const before = document.createRange();
+  before.selectNodeContents(row);
+  before.setEnd(range.startContainer, range.startOffset);
+  const text = (row.textContent ?? "").replace(/\u00a0/g, " ");
+  const first = LIST_MARK.exec(text)?.[0].length ?? 0;
+  const around = (caret: number) => {
+    let start = caret;
+    while (start > first && !STOPS.test(text[start - 1])) start--;
+    let end = caret;
+    while (end < text.length && !STOPS.test(text[end])) end++;
+    while (start < end && /\s/.test(text[start])) start++;
+    while (end > start && /\s/.test(text[end - 1])) end--;
+    return [start, end] as const;
+  };
+  const caret = Math.max(before.toString().length, first);
+  let [start, end] = around(caret);
+  if (start === end && caret > first && STOPS.test(text[caret - 1])) {
+    [start, end] = around(caret - 1);
+  }
+  if (start === end) {
+    restore();
+    return false;
+  }
+  const words = document.createRange();
+  words.setStart(...pointAt(row, start));
+  words.setEnd(...pointAt(row, end));
+  selection.removeAllRanges();
+  selection.addRange(words);
+  return true;
+}
+
+const isOn = (command: string) =>
+  document.queryCommandState?.(command) ?? false;
+
+function ToolIcon({ name }: { name: string }) {
+  const url = `url(${NOTES_ICON}/${name}.svg)`;
+  return (
+    <span
+      aria-hidden
+      className="size-6 bg-current"
+      style={{
+        maskImage: url,
+        WebkitMaskImage: url,
+        maskSize: "100% 100%",
+        WebkitMaskSize: "100% 100%",
+      }}
+    />
+  );
+}
+
 export function NoteEditor({
   id,
   labelledBy,
@@ -98,6 +175,26 @@ export function NoteEditor({
   const ref = useRef<HTMLDivElement>(null);
   const [empty, setEmpty] = useState(!initial.trim());
   const listed = useRef(false);
+  const [active, setActive] = useState({
+    bold: false,
+    italic: false,
+    underline: false,
+  });
+
+  useEffect(() => {
+    function sync() {
+      const root = ref.current;
+      const node = window.getSelection()?.anchorNode;
+      if (!root || !node || !root.contains(node)) return;
+      setActive({
+        bold: isOn("bold"),
+        italic: isOn("italic"),
+        underline: isOn("underline"),
+      });
+    }
+    document.addEventListener("selectionchange", sync);
+    return () => document.removeEventListener("selectionchange", sync);
+  }, []);
 
   useEffect(() => {
     if (ref.current) fillEditor(ref.current, initial);
@@ -130,9 +227,17 @@ export function NoteEditor({
   }
 
   function format(command: (typeof FORMATS)[number][0]) {
-    ref.current?.focus();
+    const root = ref.current;
+    if (!root) return;
+    if (document.activeElement !== root) root.focus();
+    const selection = window.getSelection();
+    if (selection?.isCollapsed) selectAroundCaret(root);
     document.execCommand("styleWithCSS", false, "false");
     document.execCommand(command);
+    setActive((on) => ({
+      ...on,
+      [command]: isOn(command),
+    }));
     changed();
   }
 
@@ -254,30 +359,36 @@ export function NoteEditor({
             key={command}
             type="button"
             aria-label={label}
-            className="flex transition-opacity hover:opacity-70"
+            aria-pressed={active[command]}
+            className={cn(
+              "flex rounded-[4px] transition-colors",
+              active[command]
+                ? "bg-info-500/15 text-info-500"
+                : "text-secondary-500 hover:text-info-500",
+            )}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => format(command)}
           >
-            <Icon src={`${NOTES_ICON}/${command}.svg`} size={24} />
+            <ToolIcon name={command} />
           </button>
         ))}
         <button
           type="button"
           aria-label="Bulleted list"
-          className="flex transition-opacity hover:opacity-70"
+          className="flex text-secondary-500 transition-colors hover:text-info-500"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => list(false)}
         >
-          <Icon src={`${NOTES_ICON}/list.svg`} size={24} />
+          <ToolIcon name="list" />
         </button>
         <button
           type="button"
           aria-label="Numbered list"
-          className="flex transition-opacity hover:opacity-70"
+          className="flex text-secondary-500 transition-colors hover:text-info-500"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => list(true)}
         >
-          <Icon src={`${NOTES_ICON}/list-ol.svg`} size={24} />
+          <ToolIcon name="list-ol" />
         </button>
       </div>
     </>
