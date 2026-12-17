@@ -164,33 +164,34 @@ describe("dragging the week's days", () => {
   });
 });
 
-describe("scrolling the days sideways", () => {
-  it("moves the day view by the days scrolled (trackpad)", () => {
-    render(<DayStrip date="2025-10-12" />);
-    const strip = screen.getByText("12").closest(".touch-pan-y")!;
-    for (let i = 0; i < 4; i++) {
-      fireEvent.wheel(strip, { deltaX: 40, deltaY: 2 });
-    }
+describe("scrolling the days", () => {
+  const strip = () => screen.getByText("12").closest(".touch-pan-y")!;
+  const wheel = (init: { deltaX?: number; deltaY?: number }, times = 1) => {
+    for (let i = 0; i < times; i++) fireEvent.wheel(strip(), init);
     act(() => vi.advanceTimersByTime(400));
-    expect(replace).toHaveBeenLastCalledWith(
-      null,
-      "",
-      "/scheduler?view=day&date=2025-10-14",
-    );
+  };
+  const last = () => replace.mock.lastCall?.[2];
+
+  it("moves a day for each short wheel scroll, down or right is later", () => {
+    render(<DayStrip date="2025-10-12" />);
+    wheel({ deltaY: 10 });
+    expect(last()).toBe("/scheduler?view=day&date=2025-10-13");
+    wheel({ deltaY: -4 });
+    expect(last()).toBe("/scheduler?view=day&date=2025-10-12");
+    wheel({ deltaX: 30, deltaY: 2 });
+    expect(last()).toBe("/scheduler?view=day&date=2025-10-13");
   });
 
-  it("ignores a plain vertical wheel, but not Shift + wheel", () => {
+  it("moves more days for a longer scroll, at most a row's worth", () => {
     render(<DayStrip date="2025-10-12" />);
-    const strip = screen.getByText("12").closest(".touch-pan-y")!;
-    fireEvent.wheel(strip, { deltaY: 120 });
-    act(() => vi.advanceTimersByTime(400));
-    expect(replace).not.toHaveBeenCalled();
-    fireEvent.wheel(strip, { deltaY: -120, shiftKey: true });
-    act(() => vi.advanceTimersByTime(400));
-    expect(replace).toHaveBeenLastCalledWith(
-      null,
-      "",
-      "/scheduler?view=day&date=2025-10-11",
-    );
+    wheel({ deltaY: 40 }, 6);
+    expect(last()).toBe("/scheduler?view=day&date=2025-10-14");
+    wheel({ deltaY: 100 }, 10);
+    expect(last()).toBe("/scheduler?view=day&date=2025-10-17");
+  });
+
+  it("does not scroll the page while the pointer is over the row", () => {
+    render(<DayStrip date="2025-10-12" />);
+    expect(fireEvent.wheel(strip(), { deltaY: 100 })).toBe(false);
   });
 });

@@ -16,6 +16,7 @@ import { schedulerHref } from "./links";
 const DRAG_PX = 6;
 const SETTLE_MS = 180;
 const WHEEL_IDLE_MS = 120;
+const WHEEL_PX_PER_DAY = 100;
 
 type Shift = { date: string; px: number; settling: boolean };
 
@@ -84,10 +85,11 @@ export function SwipeDays({
     window.history.replaceState(null, "", schedulerHref(view, p.next));
   }
 
-  function settle(from: number) {
+  function settle(from: number, atLeastOne = false) {
     const base = current.current;
     const size = step();
-    const moved = Math.max(-days, Math.min(days, Math.round(-from / size)));
+    let moved = Math.max(-days, Math.min(days, Math.round(-from / size)));
+    if (atLeastOne && moved === 0 && from !== 0) moved = from < 0 ? 1 : -1;
     setShift({ date: base, px: -moved * size, settling: true });
     if (moved === 0) return;
     pending.current = {
@@ -100,9 +102,9 @@ export function SwipeDays({
     setShift({ date: current.current, px: clamp(value), settling: false });
   }
 
-  const latest = useRef({ commit, settle, follow });
+  const latest = useRef({ commit, settle, follow, step });
   useEffect(() => {
-    latest.current = { commit, settle, follow };
+    latest.current = { commit, settle, follow, step };
   });
   useEffect(() => {
     current.current = shown;
@@ -114,20 +116,20 @@ export function SwipeDays({
     let idle: number | undefined;
     const onWheel = (event: WheelEvent) => {
       const unit = event.deltaMode === 1 ? 16 : 1;
-      const sideways =
+      const delta =
         Math.abs(event.deltaX) > Math.abs(event.deltaY)
           ? event.deltaX
-          : event.shiftKey
-            ? event.deltaY
-            : 0;
-      if (!sideways) return;
+          : event.deltaY;
+      if (!delta) return;
       event.preventDefault();
       if (idle === undefined) latest.current.commit();
-      total -= sideways * unit;
-      latest.current.follow(total);
+      total -= delta * unit;
+      const px = (total / WHEEL_PX_PER_DAY) * latest.current.step();
+      latest.current.follow(px);
       window.clearTimeout(idle);
       idle = window.setTimeout(() => {
-        latest.current.settle(total);
+        const { settle: end, step: size } = latest.current;
+        end((total / WHEEL_PX_PER_DAY) * size(), true);
         total = 0;
         idle = undefined;
       }, WHEEL_IDLE_MS);
