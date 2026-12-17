@@ -43,8 +43,8 @@ function useToday() {
   return now ? toIsoDate(now) : null;
 }
 
-function useDoseHistory() {
-  useRehydrateSchedules();
+function useDoseHistory(enabled = true) {
+  useRehydrateSchedules(enabled);
   const schedules = useScheduleStore((s) => s.schedules);
   const doses = useScheduleStore((s) => s.doses);
   const ready = useSchedulesHydrated();
@@ -116,8 +116,8 @@ export function useAchievements() {
   return isMockingEnabled ? MOCK_ACHIEVEMENTS : list;
 }
 
-export function useComplianceSubtitle() {
-  const history = useDoseHistory();
+export function useComplianceSubtitle(enabled = true) {
+  const history = useDoseHistory(enabled);
   return useMemo(
     () =>
       history

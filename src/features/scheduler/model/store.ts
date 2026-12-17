@@ -2,11 +2,13 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { persist, type PersistStorage } from "zustand/middleware";
 
 import { isMockingEnabled } from "@/config/env";
+import { ApiError } from "@/lib/api/errors";
 import { userStorage } from "@/lib/user-storage";
 
+import * as api from "../api/medications-api";
 import { MOCK_DOSES, MOCK_SCHEDULES } from "./mock-schedules";
 import type { Dose, Schedule } from "./schedule";
 
@@ -48,6 +50,40 @@ const storage = userStorage("op_schedules", () =>
   initialSchedules(isMockingEnabled),
 );
 
+async function serverSchedules(): Promise<Schedule[] | null> {
+  for (let wait = 500; ; wait = Math.min(wait * 2, 60_000)) {
+    try {
+      return await api.fetchSchedules();
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status >= 400 &&
+        error.status < 500
+      )
+        return null;
+    }
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+}
+
+function withServerSchedules(
+  local: PersistStorage<unknown>,
+): PersistStorage<unknown> {
+  return {
+    getItem: async (name) => {
+      const saved = await local.getItem(name);
+      const schedules = await serverSchedules();
+      if (!schedules) return saved;
+      return {
+        version: saved?.version ?? 1,
+        state: { ...(saved?.state as Partial<ScheduleData>), schedules },
+      };
+    },
+    setItem: (name, value) => local.setItem(name, value),
+    removeItem: (name) => local.removeItem(name),
+  };
+}
+
 export const useScheduleStore = create<ScheduleState>()(
   persist(
     (set) => ({
@@ -77,6 +113,10 @@ export const useScheduleStore = create<ScheduleState>()(
     }),
     {
       ...storage.options,
+      ...(!isMockingEnabled && {
+        storage: withServerSchedules(storage.options.storage!),
+        partialize: (state: ScheduleState) => ({ doses: state.doses }),
+      }),
       skipHydration: true,
       version: 1,
       migrate: (saved) => {
@@ -94,4 +134,41 @@ export function useRehydrateSchedules(enabled = true) {
   useEffect(() => {
     if (enabled) void loadSchedules();
   }, [enabled]);
+}
+
+const sameSchedule = (a: Schedule, b: Schedule) =>
+  JSON.stringify([a.frequency, a.intakes, a.remindMinutesBefore, a.cycle]) ===
+  JSON.stringify([b.frequency, b.intakes, b.remindMinutesBefore, b.cycle]);
+
+export async function saveNewSchedule(schedule: Schedule): Promise<Schedule> {
+  const saved = isMockingEnabled
+    ? schedule
+    : { ...schedule, id: await api.addSchedule(schedule) };
+  useScheduleStore.getState().addSchedule(saved);
+  return saved;
+}
+
+export async function saveEditedSchedule(schedule: Schedule, today: string) {
+  if (!isMockingEnabled) await api.updateSchedule(schedule, today);
+  const before = useScheduleStore
+    .getState()
+    .schedules.find((s) => s.id === schedule.id);
+  const restarts =
+    !isMockingEnabled &&
+    before !== undefined &&
+    !sameSchedule(before, schedule) &&
+    before.startDate < today;
+  useScheduleStore.getState().replaceSchedule(
+    restarts
+      ? {
+          ...schedule,
+          startDate: schedule.startDate < today ? today : schedule.startDate,
+        }
+      : schedule,
+  );
+}
+
+export async function deleteSavedSchedule(id: string) {
+  if (!isMockingEnabled) await api.deleteSchedule(id);
+  useScheduleStore.getState().removeSchedule(id);
 }

@@ -25,10 +25,14 @@ export function ColourStep({
   colour,
   onColour,
   onSave,
+  saving = false,
+  error = null,
 }: {
   colour: MedicationColour | null;
   onColour: (colour: MedicationColour) => void;
   onSave: () => void;
+  saving?: boolean;
+  error?: string | null;
 }) {
   return (
     <div className="flex flex-1 flex-col px-4 pt-[25px] lg:px-6 lg:pt-6 lg:pb-9">
@@ -66,9 +70,15 @@ export function ColourStep({
           );
         })}
       </div>
+      {error && (
+        <p role="alert" className="mt-4 text-caption-12 text-error-500">
+          {error}
+        </p>
+      )}
       <Button
         type="button"
-        disabled={!colour}
+        disabled={!colour || saving}
+        aria-busy={saving || undefined}
         onClick={onSave}
         className="w-full max-lg:mx-auto max-lg:mt-auto max-lg:mb-[34px] max-lg:max-w-[358px] lg:mt-[23px]"
         style={colour ? undefined : { backgroundImage: GRADIENT_50 }}

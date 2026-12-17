@@ -82,7 +82,9 @@ describe("Medication Details", () => {
       screen.getByRole("menuitem", { name: "Delete from Schedule" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Yes, Delete" }));
-    expect(useScheduleStore.getState().schedules).toEqual([]);
+    await waitFor(() =>
+      expect(useScheduleStore.getState().schedules).toEqual([]),
+    );
     expect(push).toHaveBeenCalledWith("/scheduler?view=day&date=2025-10-12");
     expect(
       screen.queryByText("This medication is no longer in your schedule."),

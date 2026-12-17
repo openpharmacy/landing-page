@@ -132,7 +132,7 @@ export function LoggedInHome({
   const empty = !hasScripts && !error;
   const showHidden = useShowHidden();
   const stored = useStoredSchedule(showHidden);
-  const compliance = useComplianceSubtitle();
+  const compliance = useComplianceSubtitle(showHidden);
   const drawn = hasScripts
     ? { subtitle: ROW_CARDS[0].subtitle, upcoming: DOSES }
     : NO_SCHEDULE;

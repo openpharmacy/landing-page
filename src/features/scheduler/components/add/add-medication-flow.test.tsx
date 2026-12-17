@@ -6,6 +6,12 @@ import { useScheduleStore } from "@/features/scheduler/model/store";
 
 import { AddMedicationFlow } from "./add-medication-flow";
 
+const today = () => {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
+
 const push = vi.fn();
 const back = vi.fn();
 const replace = vi.fn();
@@ -55,7 +61,7 @@ describe("AddMedicationFlow", () => {
     expect(screen.getByRole("button", { name: /^Add Manually/ })).toBeVisible();
   });
 
-  it("saves a manual schedule and opens the day it starts", () => {
+  it("saves a manual schedule and opens the day it starts", async () => {
     render(<AddMedicationFlow scripts={[]} date="2025-10-12" time={null} />);
     click(/^Add Manually/);
     fireEvent.change(screen.getByLabelText("Medication Name"), {
@@ -77,7 +83,9 @@ describe("AddMedicationFlow", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Red" }));
     fireEvent.click(save);
 
-    expect(push).toHaveBeenCalledWith("/scheduler?view=day&date=2025-10-12");
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/scheduler?view=day&date=2025-10-12"),
+    );
     const [schedule] = useScheduleStore.getState().schedules;
     expect(schedule).toMatchObject({
       name: "Panadol",
@@ -255,11 +263,13 @@ describe("AddMedicationFlow", () => {
     expect(screen.getByRole("radio", { name: "Red" })).toBeChecked();
     click(/Submit/);
 
+    await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(useScheduleStore.getState().schedules).toEqual([
       {
         ...PANADOL,
         name: "Panadol Osteo",
         intakes: [{ time: "20:00", quantity: 2, unit: "Tablet" }],
+        startDate: today(),
       },
       OTHER,
     ]);
@@ -314,8 +324,10 @@ describe("AddMedicationFlow", () => {
       const save = screen.getByRole("button", { name: /Submit/ });
       fireEvent.click(save);
       fireEvent.click(save);
-      expect(useScheduleStore.getState().schedules[0].name).toBe(
-        "Panadol Osteo",
+      await waitFor(() =>
+        expect(useScheduleStore.getState().schedules[0].name).toBe(
+          "Panadol Osteo",
+        ),
       );
       expect(back).toHaveBeenCalledTimes(1);
       expect(replace).not.toHaveBeenCalled();

@@ -13,7 +13,7 @@ import {
 import { fetchEscripts, type ApiScript } from "@/lib/api/op/scripts";
 import { clearSession, getSession, type Session } from "@/lib/auth/session";
 
-async function respondError(error: unknown) {
+export async function respondError(error: unknown) {
   if (isSessionGone(error)) {
     await clearSession();
     return NextResponse.json(

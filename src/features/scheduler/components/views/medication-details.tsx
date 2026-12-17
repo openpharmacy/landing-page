@@ -16,7 +16,11 @@ import {
 } from "@/features/scripts/components/menu-sheet";
 import { cn } from "@/lib/utils";
 
-import { useRehydrateSchedules, useScheduleStore } from "../../model/store";
+import {
+  deleteSavedSchedule,
+  useRehydrateSchedules,
+  useScheduleStore,
+} from "../../model/store";
 import type { Schedule } from "../../model/schedule";
 import { parseTime } from "../add/draft";
 import { clockLabel, dayMonthLabel, isIsoDate, toIsoDate } from "./calendar";
@@ -49,10 +53,11 @@ export function MedicationDetails({
     s.schedules.find((item) => item.id === scheduleId),
   );
   const logDose = useScheduleStore((s) => s.logDose);
-  const removeSchedule = useScheduleStore((s) => s.removeSchedule);
   const hydrated = useSchedulesHydrated();
   const [confirming, setConfirming] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const now = useNow();
   const today = now ? toIsoDate(now) : null;
   const date = requestedDate ?? today;
@@ -82,10 +87,20 @@ export function MedicationDetails({
 
   const reschedule = editHref(scheduleId, date);
 
-  function remove() {
-    setDeleted(true);
-    removeSchedule(scheduleId);
-    router.push(back);
+  async function remove() {
+    setRemoving(true);
+    setRemoveError(null);
+    try {
+      setDeleted(true);
+      await deleteSavedSchedule(scheduleId);
+      router.push(back);
+    } catch (e) {
+      setDeleted(false);
+      setRemoveError(
+        e instanceof Error ? e.message : "Could not delete the medication",
+      );
+      setRemoving(false);
+    }
   }
 
   function log(status: "taken" | "skipped") {
@@ -197,8 +212,13 @@ export function MedicationDetails({
         <ConfirmModal
           title={"Are you sure you want to \ndelete this medication?"}
           confirmLabel="Yes, Delete"
-          onConfirm={remove}
-          onClose={() => setConfirming(false)}
+          onConfirm={() => void remove()}
+          onClose={() => {
+            setConfirming(false);
+            setRemoveError(null);
+          }}
+          busy={removing}
+          error={removeError}
         />
       )}
     </Page>

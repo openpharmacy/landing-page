@@ -31,10 +31,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async () =>
     Response.json({ user: { id: "u1", email: "", name: "" } }),
   );
-  localStorage.setItem(
-    "op_schedules",
-    JSON.stringify({ state: { schedules: [PANADOL], doses: [] }, version: 0 }),
-  );
+  useScheduleStore.setState({ schedules: [PANADOL], doses: [] });
 });
 
 const DOSE = { schedule: "panadol", date: "2025-10-12", time: "14:00" };

@@ -217,6 +217,17 @@ describe("Home's scripts", () => {
     expect(screen.getByText("Hello Ann")).toBeInTheDocument();
     expect(screen.queryByText("Medication Schedule")).toBeNull();
   });
+
+  it("asks the API for no medications while the hidden screens are off", async () => {
+    mockMode = false;
+    vi.resetModules();
+    const api = await import("@/features/scheduler/api/medications-api");
+    const fetchSchedules = vi.spyOn(api, "fetchSchedules");
+    const { LoggedInHome } = await import("./logged-in-home");
+    render(<LoggedInHome user={user} home={withScripts} />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(fetchSchedules).not.toHaveBeenCalled();
+  });
 });
 
 describe("Home's schedule in mock mode", () => {

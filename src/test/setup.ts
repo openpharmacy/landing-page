@@ -18,3 +18,13 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
 });
+
+vi.mock("@/features/scheduler/api/medications-api", () => ({
+  fetchSchedules: async () =>
+    (
+      await import("@/features/scheduler/model/store")
+    ).useScheduleStore.getState().schedules,
+  addSchedule: async (schedule: { id: string }) => schedule.id,
+  updateSchedule: async () => ({}),
+  deleteSchedule: async () => ({}),
+}));

@@ -7,6 +7,8 @@ import { newId } from "@/features/scheduler/model/id";
 import type { Schedule } from "@/features/scheduler/model/schedule";
 import {
   loadSchedules,
+  saveEditedSchedule,
+  saveNewSchedule,
   useRehydrateSchedules,
   useScheduleStore,
 } from "@/features/scheduler/model/store";
@@ -103,12 +105,12 @@ function Flow({
   editing,
 }: Props & { start: Start; editing?: Schedule }) {
   const router = useRouter();
-  const addSchedule = useScheduleStore((s) => s.addSchedule);
-  const replaceSchedule = useScheduleStore((s) => s.replaceSchedule);
   const [step, setStep] = useState<Step>(start.step);
   const [fromScripts, setFromScripts] = useState(start.fromScripts);
   const [draft, setDraft] = useState<Draft>(start.draft);
   const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const title = editing ? "Edit Medication" : "Add Medication";
 
   const update = useCallback(
@@ -127,19 +129,30 @@ function Flow({
   async function save() {
     if (!draft.colour || saving.current) return;
     saving.current = true;
+    setBusy(true);
+    setError(null);
     const filled = { ...draft, colour: draft.colour };
-    if (editing && detailsPath) {
-      replaceSchedule(
-        toSchedule(filled, { id: editing.id, startDate: editing.startDate }),
+    try {
+      if (editing && detailsPath) {
+        await saveEditedSchedule(
+          toSchedule(filled, { id: editing.id, startDate: editing.startDate }),
+          localDate(new Date()),
+        );
+        if (cameFromThisSite()) router.back();
+        else router.replace(detailsPath);
+        return;
+      }
+      if (!useScheduleStore.persist.hasHydrated()) await loadSchedules();
+      const startDate = date ?? localDate(new Date());
+      await saveNewSchedule(toSchedule(filled, { id: newId(), startDate }));
+      router.push(schedulerHref("day", startDate));
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not save the medication",
       );
-      if (cameFromThisSite()) router.back();
-      else router.replace(detailsPath);
-      return;
+      saving.current = false;
+      setBusy(false);
     }
-    if (!useScheduleStore.persist.hasHydrated()) await loadSchedules();
-    const startDate = date ?? localDate(new Date());
-    addSchedule(toSchedule(filled, { id: newId(), startDate }));
-    router.push(schedulerHref("day", startDate));
   }
 
   const grey = step === "note" || step === "colour";
@@ -269,6 +282,8 @@ function Flow({
             colour={draft.colour}
             onColour={(colour) => update({ colour })}
             onSave={() => void save()}
+            saving={busy}
+            error={error}
           />
         </>
       )}
