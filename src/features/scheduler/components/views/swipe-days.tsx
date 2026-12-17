@@ -15,7 +15,7 @@ import { schedulerHref } from "./links";
 
 const DRAG_PX = 6;
 const SETTLE_MS = 180;
-const WHEEL_IDLE_MS = 120;
+const WHEEL_LAND_MS = SETTLE_MS + 40;
 const WHEEL_PX_PER_DAY = 100;
 
 type Shift = { date: string; px: number; settling: boolean };
@@ -85,11 +85,10 @@ export function SwipeDays({
     window.history.replaceState(null, "", schedulerHref(view, p.next));
   }
 
-  function settle(from: number, atLeastOne = false) {
+  function settle(from: number) {
     const base = current.current;
     const size = step();
-    let moved = Math.max(-days, Math.min(days, Math.round(-from / size)));
-    if (atLeastOne && moved === 0 && from !== 0) moved = from < 0 ? 1 : -1;
+    const moved = Math.max(-days, Math.min(days, Math.round(-from / size)));
     setShift({ date: base, px: -moved * size, settling: true });
     if (moved === 0) return;
     pending.current = {
@@ -98,13 +97,26 @@ export function SwipeDays({
     };
   }
 
+  function glide(moved: number) {
+    setShift({ date: current.current, px: -moved * step(), settling: true });
+  }
+
+  function land(moved: number) {
+    if (moved === 0) {
+      setShift({ date: current.current, px: 0, settling: true });
+      return;
+    }
+    pending.current = { next: addDays(current.current, moved), timer: 0 };
+    commit();
+  }
+
   function follow(value: number) {
     setShift({ date: current.current, px: clamp(value), settling: false });
   }
 
-  const latest = useRef({ commit, settle, follow, step });
+  const latest = useRef({ commit, glide, land, days });
   useEffect(() => {
-    latest.current = { commit, settle, follow, step };
+    latest.current = { commit, glide, land, days };
   });
   useEffect(() => {
     current.current = shown;
@@ -123,16 +135,23 @@ export function SwipeDays({
       if (!delta) return;
       event.preventDefault();
       if (idle === undefined) latest.current.commit();
-      total -= delta * unit;
-      const px = (total / WHEEL_PX_PER_DAY) * latest.current.step();
-      latest.current.follow(px);
+      total += delta * unit;
+      const { days: most } = latest.current;
+      const moved =
+        total === 0
+          ? 0
+          : Math.sign(total) *
+            Math.min(
+              most,
+              Math.max(1, Math.round(Math.abs(total) / WHEEL_PX_PER_DAY)),
+            );
+      latest.current.glide(moved);
       window.clearTimeout(idle);
       idle = window.setTimeout(() => {
-        const { settle: end, step: size } = latest.current;
-        end((total / WHEEL_PX_PER_DAY) * size(), true);
+        latest.current.land(moved);
         total = 0;
         idle = undefined;
-      }, WHEEL_IDLE_MS);
+      }, WHEEL_LAND_MS);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => {
