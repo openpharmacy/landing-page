@@ -19,7 +19,7 @@ describe("formatTime", () => {
 });
 
 describe("formatDose", () => {
-  it("pluralises countable units only", () => {
+  it("words a dose as the scheduler does, capitalised", () => {
     expect(formatDose({ time: "08:00", quantity: 1, unit: "Tablet" })).toBe(
       "1 Tablet",
     );
@@ -27,7 +27,7 @@ describe("formatDose", () => {
       "2 Capsules",
     );
     expect(formatDose({ time: "08:00", quantity: 5, unit: "Liquid" })).toBe(
-      "5 Liquid",
+      "5 Drops",
     );
   });
 });

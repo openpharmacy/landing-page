@@ -1,5 +1,4 @@
 import type {
-  DoseUnit,
   Frequency,
   Intake,
   MedicationColour,
@@ -132,20 +131,7 @@ export function freeTime(preferred: string, taken: string[]): string {
   return preferred;
 }
 
-const COUNTABLE = new Set<DoseUnit>([
-  "Tablet",
-  "Capsule",
-  "Spray",
-  "Injection",
-]);
-
-export function doseLabel({
-  quantity,
-  unit,
-}: Pick<Intake, "quantity" | "unit">) {
-  const word = unit.toLowerCase();
-  return `${quantity} ${word}${quantity !== 1 && COUNTABLE.has(unit) ? "s" : ""}`;
-}
+export { doseLabel } from "../../model/dose";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;

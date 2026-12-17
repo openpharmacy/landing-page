@@ -1,3 +1,4 @@
+import { doseLabel } from "@/features/scheduler/model/dose";
 import type { Intake } from "@/features/scheduler/model/schedule";
 
 export function formatTime(time: string): string {
@@ -6,11 +7,8 @@ export function formatTime(time: string): string {
   return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${suffix}`;
 }
 
-const COUNTABLE = new Set(["Tablet", "Capsule", "Spray", "Injection"]);
-
-export function formatDose({ quantity, unit }: Intake): string {
-  const plural = quantity !== 1 && COUNTABLE.has(unit);
-  return `${quantity} ${unit}${plural ? "s" : ""}`;
+export function formatDose(intake: Intake): string {
+  return doseLabel(intake).replace(/ \w/, (start) => start.toUpperCase());
 }
 
 export function formatLongDate(date: string): string {

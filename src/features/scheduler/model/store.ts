@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { persist, type PersistStorage } from "zustand/middleware";
 
 import { isMockingEnabled } from "@/config/env";
+import { useAuthStore } from "@/features/auth/stores/auth-store";
 import { ApiError } from "@/lib/api/errors";
 import { userStorage } from "@/lib/user-storage";
 
@@ -59,8 +60,16 @@ async function serverSchedules(): Promise<Schedule[] | null> {
         error instanceof ApiError &&
         error.status >= 400 &&
         error.status < 500
-      )
+      ) {
+        if (
+          error.status === 401 &&
+          useAuthStore.getState().status !== "unauthenticated"
+        ) {
+          api.goToSignIn();
+          return new Promise<never>(() => {});
+        }
         return null;
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, wait));
   }

@@ -82,10 +82,11 @@ describe("route params", () => {
 });
 
 describe("doseLabel", () => {
-  it("pluralises counted units only", () => {
+  it("words a dose as the scheduler views do", () => {
     expect(doseLabel({ quantity: 1, unit: "Tablet" })).toBe("1 tablet");
     expect(doseLabel({ quantity: 2, unit: "Capsule" })).toBe("2 capsules");
-    expect(doseLabel({ quantity: 2, unit: "Gel" })).toBe("2 gel");
+    expect(doseLabel({ quantity: 2, unit: "Gel" })).toBe("2 applications");
+    expect(doseLabel({ quantity: 20, unit: "Liquid" })).toBe("20 drops");
   });
 });
 

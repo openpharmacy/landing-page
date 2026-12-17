@@ -4,6 +4,11 @@ import type { Schedule } from "../model/schedule";
 
 const UNAVAILABLE = "The service is not available right now. Please try again.";
 
+export function goToSignIn() {
+  const here = `${window.location.pathname}${window.location.search}`;
+  window.location.assign(`/sign-in?next=${encodeURIComponent(here)}`);
+}
+
 async function medicationsRequest<T>(
   path: string,
   body?: unknown,
@@ -27,10 +32,8 @@ async function medicationsRequest<T>(
     signIn &&
     res.status === 401 &&
     (data as { signIn?: boolean } | null)?.signIn
-  ) {
-    const here = `${window.location.pathname}${window.location.search}`;
-    window.location.assign(`/sign-in?next=${encodeURIComponent(here)}`);
-  }
+  )
+    goToSignIn();
   if (!res.ok) {
     const error =
       data && typeof data === "object" && "error" in data

@@ -1,10 +1,4 @@
-import type {
-  Dose,
-  DoseStatus,
-  DoseUnit,
-  Intake,
-  Schedule,
-} from "../../model/schedule";
+import type { Dose, DoseStatus, Intake, Schedule } from "../../model/schedule";
 import { addDays, daysBetween, toIsoDate, weekday } from "./calendar";
 
 export type Occurrence = {
@@ -110,24 +104,7 @@ export function medicationDosesOn(
   });
 }
 
-const UNIT_NOUN: Record<DoseUnit, [string, string]> = {
-  Tablet: ["tablet", "tablets"],
-  Capsule: ["capsule", "capsules"],
-  Liquid: ["drop", "drops"],
-  Spray: ["spray", "sprays"],
-  Ointment: ["application", "applications"],
-  Gel: ["application", "applications"],
-  Injection: ["injection", "injections"],
-  Powder: ["sachet", "sachets"],
-};
-
-export function doseLabel({
-  quantity,
-  unit,
-}: Pick<Intake, "quantity" | "unit">) {
-  const [one, many] = UNIT_NOUN[unit];
-  return `${quantity} ${quantity === 1 ? one : many}`;
-}
+export { doseLabel } from "../../model/dose";
 
 export function reminderLabel(minutes: number, short = false) {
   const text = `${minutes} min before`;

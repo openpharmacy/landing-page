@@ -169,6 +169,37 @@ describe("the schedule store", () => {
     expect(modules.useScheduleStore.getState().schedules).toEqual([MINE]);
   });
 
+  it("sends an ended session to sign in instead of showing no medications", async () => {
+    server.medications.ann = [MINE];
+    const modules = await loadModules(false);
+    const ready = vi.mocked(fetch);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+        String(input) === "/api/medications"
+          ? Response.json(
+              { error: "Please sign in again.", signIn: true },
+              { status: 401 },
+            )
+          : ready(input, init),
+      ),
+    );
+    const assign = vi.fn();
+    vi.stubGlobal("location", {
+      ...window.location,
+      pathname: "/scheduler",
+      search: "?view=day",
+      assign,
+    });
+    void load(modules);
+    await vi.waitFor(() =>
+      expect(assign).toHaveBeenCalledWith(
+        "/sign-in?next=%2Fscheduler%3Fview%3Dday",
+      ),
+    );
+    expect(modules.useScheduleStore.persist.hasHydrated()).toBe(false);
+  });
+
   it("keeps loading while the server cannot answer, rather than show none", async () => {
     vi.useFakeTimers();
     try {
